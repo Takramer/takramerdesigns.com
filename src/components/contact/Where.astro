@@ -1,0 +1,100 @@
+---
+import { CLT, CELL, NORTH } from '../../data/land'
+import AskA from '../ask/AskA.astro'
+import SunClock from '../foot/SunClock.astro'
+import Sky from './Sky.astro'
+// /contact (11 November): the contact block as the page's head, then where and when. The sun clock
+// runs the page's width; one sentence beside Charlotte's square, out over the Atlantic, says what light
+// it is there (night, dawn, daybreak, golden hour, day, dusk, nightfall) and until when. A glass slider drags the map through the next 24 hours
+// and the sentence follows; Now brings it back. The map opens on now, with no sweep (Thomas, 20
+// November). Every word is read off the clock's own data attributes, so
+// it never disagrees with the map, and nothing about the visitor is read. Without script the map
+// shows land in day; the sentence, the slider and the times are not shown.
+// Charlotte's cell centre, as a share of the map (SunClock draws one 4-degree cell per 4 units).
+const x = ((Math.floor((CLT[1] + 180) / CELL) * CELL + 1.5) / 360) * 100
+const y = ((Math.floor((NORTH - CLT[0]) / CELL) * CELL + 1.5) / 132) * 100
+---
+<AskA h1 portfolio />
+<section class="cw w" aria-label="Charlotte, day and night">
+  <div class="cw-map" style={`--x: ${x.toFixed(2)}%; --y: ${y.toFixed(2)}%`}>
+    <SunClock read={false} />
+    <p class="cw-say" aria-live="polite"></p>
+  </div>
+  <div class="cw-ctl">
+    <button class="button cw-now" type="button">Now</button>
+    <label class="rs-b cw-rs"><span class="rs-in"><span class="rs-track" aria-hidden="true"><i></i></span><input type="range" min="0" max="1440" step="15" value="0" aria-label="Hours ahead in Charlotte" /></span><output></output></label>
+    <p class="cw-sun"></p>
+    <Sky />
+  </div>
+</section>
+
+<style>
+  .cw { padding-block: 120px 160px; }
+  /* The map runs the column's full width, so it ends on the same edge as the contact block and the
+     bar (18 November). It was a whole number of 180 px, which put every square on whole device pixels
+     but stopped up to 179 px short; the squares are snapped to the pixel grid instead. */
+  .cw-map { position: relative; width: 100%; container-type: inline-size; --sc-w: 100%; --sc-track: color-mix(in srgb, var(--carbon) 45%, transparent); }
+  /* Out from Charlotte's square over the Atlantic: a 1 px leader, then the sentence on the ground. */
+  .cw-say { position: absolute; left: calc(var(--x) + 1.2%); top: var(--y); translate: 0 -50%; display: flex; align-items: center; max-width: 19%; font-size: round(down, clamp(0.875rem, 1.45cqw, 1rem), 2px); line-height: 1.4; text-wrap-style: balance; }
+  .cw-map :global(.sunclock use) { shape-rendering: crispEdges; }
+  /* Without script (no html.js) there is nothing to say and nothing to drag. */
+  :global(html:not(.js)) :is(.cw-say, .cw-ctl) { display: none; }
+  .cw-say::before { content: ""; flex: none; width: 28px; height: 1px; margin-right: 10px; background: var(--carbon); }
+  .cw-say :global(span) { padding: 4px 8px 4px 0; background: var(--ground); }
+
+  /* Under the map one row: Now, the slider over the next 24 hours with Charlotte's time at its end,
+     and the day's sunrise and sunset. */
+  .cw-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; width: 100%; margin-top: 32px; }
+  .cw-now { margin-top: 0; }
+  .cw-rs { flex: 1 1 20rem; max-width: 36rem; font-size: 0.875rem; line-height: 1.25rem; }
+  /* The time is always five characters in tabular figures, so it takes its own width (the slider never
+     shifts as it changes) and stands 32 px from the track, as the track does from Now. */
+  .cw-rs { gap: 32px; }
+  .cw-rs output { width: auto; min-width: 0; color: var(--carbon); text-align: right; } /* the time ends on the column edge, as the rows above do */
+  .cw-sun { margin-left: auto; font-size: 0.875rem; line-height: 1.25rem; color: var(--graphite); font-variant-numeric: tabular-nums; }
+
+  /* Too narrow to write over the map: the sentence under it. */
+  @media (max-width: 1199px) {
+    .cw { padding-top: 96px; }
+    .cw-map { width: 100%; }
+    .cw-say { position: static; translate: none; max-width: none; min-height: calc(2lh + 8px); margin-top: 16px; font-size: 1rem; line-height: 1.5rem; }
+    .cw-say::before { display: none; }
+    .cw-ctl { width: 100%; margin-top: 16px; }
+  }
+  @media (max-width: 899px) {
+    .cw-rs { max-width: none; } /* the sunrise line wraps under the slider here, so the slider runs to the column's edge and the time ends on it */
+    .cw { padding-block: 72px 96px; }
+    .cw-rs { flex-basis: calc(100% - 120px); }
+    .cw-sun { margin-left: 0; }
+  }
+</style>
+
+<script>
+  // PRIVACY: reads only the clock's own data attributes (Charlotte, from the current instant). Nothing
+  // about the visitor, no request.
+  for (const cw of document.querySelectorAll<HTMLElement>('.cw')) {
+    const clock = cw.querySelector<HTMLElement>('.sunclock')!, say = cw.querySelector<HTMLElement>('.cw-say')!
+    const ctl = cw.querySelector<HTMLElement>('.cw-ctl')!, range = ctl.querySelector('input')!, out = ctl.querySelector('output')!
+    const sunp = ctl.querySelector('.cw-sun')!, d = clock.dataset
+    let today = ''
+    // The sentence and the readout, from what the clock last drew.
+    const read = () => {
+      out.textContent = d.now!
+      if (!d.at && !d.off) {
+        today = d.date!
+        say.innerHTML = `<span>It is ${d.phase} in Charlotte until ${d.till} at ${d.tillAt}.</span>`
+        sunp.textContent = `Sunrise ${d.rise}, sunset ${d.set} in Charlotte today`
+      } else say.innerHTML = `<span>At ${d.now}${d.date === today ? '' : ' tomorrow'} it will be ${d.phase} in Charlotte, until ${d.till} at ${d.tillAt}.</span>`
+      range.setAttribute('aria-valuetext', `${d.now} in Charlotte`)
+    }
+    new MutationObserver(read).observe(clock, { attributeFilter: ['data-now', 'data-at', 'data-off'] })
+    read()
+
+    // The slider: minutes from now. The clock keeps running at that offset; at 0 it is plain live.
+    const to = (m: number) => { delete d.at; if (m) d.off = String(m); else delete d.off }
+    range.addEventListener('input', () => to(+range.value))
+    ctl.querySelector('.cw-now')!.addEventListener('click', () => {
+      range.value = '0'; range.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+</script>

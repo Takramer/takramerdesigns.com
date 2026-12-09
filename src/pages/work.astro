@@ -1,0 +1,300 @@
+---
+import Base from '../layouts/Base.astro'
+import Ending from '../components/Ending.astro'
+import Marks from '../components/home/Marks.astro'
+import { BY, WORK, ORDER } from '../data/projects'
+import { STUDY, type Study } from '../data/studies'
+import { WEBSITES } from '../data/websites'
+import { SITE } from '../data/site'
+import { thumb, pic } from '../lib/img'
+import Arrow from '../components/Arrow.astro'
+import Card from '../components/Card.astro'
+import ONE_OFFS from '../data/one-offs.json'
+
+// Work (staff teardown, 3 December): the one index. It takes the place of the Projects, Studies and
+// Websites indexes, which send a 301 here (public/_redirects).
+// Sections by kind (Thomas, 4 December: "more dynamic sections for the different works"): Featured,
+// Grace One and Underline (Thomas, 4 December: "change featured to only grace one and underline, move
+// other 2 to respective areas"); Product; Brand; Studies and websites; then Logos and One-offs. Two card
+// layouts carry the work (Part 11, 6 December: five had the reader learn the page again in each
+// section): the card, a 3:2 picture over its name, line, role and year, two a row from 600, for
+// Featured, Product and Studies and websites; and the ruled row with a strip of the campaign's pieces,
+// for Brand. Every name ends in a full stop, as on Home and the case titles.
+// A card whose work has a film plays it (Thomas, 4 December: "make sure video demos are on if project
+// has it"): muted, looping, only while half of it is in view, loaded only then, held under reduced
+// motion (site.js, clips()). Its Pause is a word at the end of the card's name line, never on the
+// picture; the card is one link, so the button lies beside it in the li.
+// An entry is a project, a study or a website; each gives the same six things.
+const SITES = Object.fromEntries(WEBSITES.map((w) => [w.slug, w]))
+// A card's film at the card's size (Part 11, item 14: the case's 2400 px Grace One film is 3.5 MB, and on
+// a phone it loaded with /work's first screen). ponytail: one file by hand; add a line for any other film over 1 MB.
+// Nydex's film is 16:10: its card cut, padded to 3:2 with its own edge rows, shows the whole app (Part 13: a
+// cover crop cut the sidebar mid-word and the Run Scan button).
+// Grace One's card plays the live hero alone (Part 14), 13.4 s, its whole loop: the live home page's first screen,
+// captured frame by frame at 2x with the church's own hero file served locally (its plan caps bandwidth), the
+// hero's own pause button hidden: its bars showed beside the card's Play pill at 390 and 768.
+const CARD_FILM: Record<string, string> = { '/clips/grace-one-flow.mp4': '/clips/grace-one-hero-card.mp4', '/clips/nydex-film.mp4': '/clips/nydex-film-card.mp4' }
+const entry = (slug: string) => {
+  const p = BY[slug], s = STUDY[slug], w = SITES[slug]
+  if (!p && !s && !w) throw new Error(`/work lists ${slug}, which is not published (UNPUBLISHED in projects.ts)`)
+  const [kind, e, pic] = p ? ['projects', p, p.cover ?? p.thumb] : s ? ['studies', s, s.cover] : ['websites', w, w.file]
+  // A line is one sentence: Farhold's runs to three, and the first says what it is. A card's name is
+  // Home's (taste review, 4 December: one name per project): the Robinhood study keeps its short
+  // cover name, which a 184 px card at 1024 to 1110 needs; JSON-LD keeps the full one.
+  // The film: a project's first "In use" film (gallery shot with film and video). The card keeps its
+  // thumbnail as the still under it, so the grow to the case still scales the same picture.
+  // A study that opens on a film shows that film, its poster the still (Specimen's main picture until Part 11).
+  // A study or site with a card film (Part 17) plays it over its first frame.
+  const card = s?.card ?? w?.card
+  const shot = p?.gallery?.flatMap((g) => g.shots).find((x) => x.film && x.video) ?? (s?.blocks[0]?.kind === 'films' ? s.blocks[0].plates[0]?.shots[0] : undefined)
+  const video = card?.video ?? (shot?.video && (CARD_FILM[shot.video] ?? shot.video))
+  return { slug, href: `/${kind}/${slug}`, name: s?.home?.name ?? e.name, full: e.name, line: e.line.split('. ')[0], role: e.facts[0], year: e.facts[1], pic: card?.pic ?? (s && shot?.video ? shot.src : pic), video, ctl: card ? undefined : (shot as { ctl?: 'start' } | undefined)?.ctl }
+}
+// Every published page in exactly one place: one section of WORK.
+const loose = [...Object.keys(BY), ...Object.keys(STUDY), ...Object.keys(SITES)].filter((s) => !ORDER.includes(s))
+if (loose.length) throw new Error(`/work has no place for ${loose.join(', ')}: add each to a section of WORK (projects.ts)`)
+const twice = ORDER.filter((s, i) => ORDER.indexOf(s) !== i)
+if (twice.length) throw new Error(`/work lists ${twice.join(', ')} twice (WORK in projects.ts)`)
+
+const withThumb = (slugs: string[]) => Promise.all(slugs.map(async (slug) => { const e = entry(slug); return { ...e, t: await thumb(e.pic) } }))
+const fl = await withThumb(WORK.featured)
+// The picture is the card's 3:2 window, the card less its mat. Two a row from 600 in every section (Part 13:
+// Product ran three a row, so Nydex, a flagship, drew at 43% of a study's area): 41vw at 1440, 796 px once
+// the column stops at 1776.
+const CARD_SIZES = '(min-width: 1920px) 800px, (min-width: 600px) 42vw, 88vw'
+const pr = await withThumb(WORK.product)
+// Brand: each row's strip is the campaign's own pieces, flat, as they ran (not their device mockups),
+// each whole at the strip's height; the strip is cut at the column's edge, so the last piece says there
+// is more on the case. Files from each case's gallery or its source set. The order and the strip's
+// heights (.br-in) are chosen together so the cut falls between 29% and 70% of a piece at every width
+// from 320 to 1920 (measured 4 December): never a sliver, never a piece that ends a few px short of
+// the edge. The check under br holds every build to it.
+// ponytail: picked here by hand; move them onto the projects (a strip field) if a fifth brand case comes.
+const STRIP: Record<string, string[]> = {
+  'healthy-campus-week': ['hcw/05-hcw-week-1-tv-16x9-3840x2160.png', 'hcw/05-hcw-story-1-mon-green-living-2160x3840.png', 'hcw/05-hcw-wed-tv-16x9-3840x2160.png', 'hcw/05-hcw-story-2-tue-free-eats-2160x3840.png', 'hcw/05-hcw-story-3-wed-half-day-cycle-2160x3840.png'],
+  'love-your-body-week': ['lybw/08-lybw-print-aframe-1601x2400.png', 'lybw/08-lybw-print-handbill-front-1855x2400.png', 'lybw/08-lybw-post-1-1081x1081.png', 'lybw/08-lybw-print-handbill-back-1855x2400.png', 'lybw/08-lybw-print-11x17-1553x2400.png', 'lybw/08-lybw-post-2-1081x1081.png'],
+  'good-word': ['good-word/w54.jpg', 'good-word/w53.jpg', 'good-word/w52.jpg', 'good-word/w51.jpg', 'good-word/w50.jpg', 'good-word/w49.jpg', 'good-word/w48.jpg'],
+  'operationshero': ['operationshero/07-operationshero-magazine-ad-2588x3338.jpg', 'operationshero/07-operationshero-deck-10-icon-set-2880x1620.png', 'operationshero/07-operationshero-web-ad-2048x2048.jpg', 'operationshero/07-operationshero-logo-suite-2880x1920.png'],
+}
+// A piece's width is its proportions times the strip's height: about 15% of the window from 900 px,
+// 32% from 600, 45% on a phone (the .br-in heights below).
+// Part 16 (Thomas, on his phone: "The brand projects section isnt updated for mobile"): under 600 Brand is one
+// sideways strip of cards, as Product and Studies are, each card the project's own art on the mat (its cover); the
+// pieces' strips stay from 600 up. Both lists are in the page; CSS shows one.
+const brc = await withThumb(WORK.brand)
+const br = await Promise.all(WORK.brand.map(async (slug) => ({
+  ...entry(slug),
+  strip: await Promise.all(STRIP[slug].map(async (f) => {
+    const p = await pic(f, [320, 640, 960]), ar = p.width / p.height
+    return { p, ar: +ar.toFixed(4), sizes: `(min-width: 900px) ${Math.ceil(ar * 15)}vw, (min-width: 600px) ${Math.ceil(ar * 32)}vw, ${Math.ceil(ar * 45)}vw` }
+  })),
+})))
+// The cut check: at each band's narrowest and widest strip (measured: 576 to 1251 px from 900, 536 to
+// 835 from 600; heights as .br-in sets them; a phone shows cards, Part 16), with the 8 px gap, the first piece
+// past the edge shows between a quarter and three quarters of itself.
+const BANDS: [h: number, w: number][] = [[0.22, 576], [0.22, 1251], [0.34, 536], [0.34, 835]] // under 600 Brand is cards, not rows (Part 16)
+for (const e of br) for (const [h, w] of BANDS) {
+  let x = 0, k = 0
+  while (k < e.strip.length && x + e.strip[k].ar * h * w <= w) x += e.strip[k++].ar * h * w + 8
+  const f = k < e.strip.length ? (w - x) / (e.strip[k].ar * h * w) : 1
+  if (!(f > 0.25 && f < 0.75)) throw new Error(`/work: ${e.slug}'s strip at ${w} px shows ${Math.round(f * 100)}% of piece ${k + 1}: reorder STRIP or change .br-in's height`)
+}
+// Studies and websites: the Robinhood study first, then Uber, the Megapack deck and Farhold. Robinhood, Uber and
+// Farhold play their card films (Part 17: Farhold's is the footer's jump, looping, no longer the 26 second tour).
+// The Advent Cabinet comes last (7 December). It has no film: its card is the live demo's hero, flat at 3:2 (its file).
+const st = await withThumb(WORK.studies)
+const ws = await withThumb(WORK.websites)
+
+// One-offs (Thomas, 5 December: "There should be a one offs section on the work page"): six published
+// pieces, one or two per kind, client work and concept, none of the M28 set the 22 November audit
+// flagged for typos. Two rows of three at one height each, every piece whole in its own proportions;
+// under 900 one sideways strip, as /one-offs shows a kind on a phone. Each opens /one-offs at its tile
+// (its id there is the tile's view-transition name).
+// ponytail: picked by hand; a new strong piece goes in by its file name.
+const OO_PICK = [['15.jpg', '47.jpg', '28.jpg'], ['01.jpg', '02.jpg', '18.jpg']]
+const ooSlug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+const oo = await Promise.all(OO_PICK.map((row) => Promise.all(row.map(async (f) => {
+  const it = ONE_OFFS.find((x) => x.file === f)
+  if (!it) throw new Error(`/work's One-offs picks ${f}, which is not in one-offs.json`)
+  const p = await pic(`one-offs/${f}`, [360, 640, 960]), ar = +(p.width / p.height).toFixed(4)
+  // From 900 a row of three at one height is about 1/3.4 of the column; under it the strip's height.
+  return { it, p, ar, href: `/one-offs#oo-${it.set ? ooSlug(it.set) : f.replace('.jpg', '')}`, sizes: `(min-width: 900px) ${Math.ceil(ar * 28)}vw, (min-width: 600px) ${Math.round(Math.min(ar * 320, 700))}px, ${Math.min(84, Math.round(ar * 56))}vw` }
+}))))
+
+const list = {
+  '@type': 'ItemList',
+  '@id': `${SITE}/work#list`,
+  name: 'Work',
+  numberOfItems: ORDER.length,
+  itemListElement: ORDER.map(entry).map((e, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}${e.href}`, name: e.full.replace(/ /g, ' ') })),
+}
+---
+<Base
+  title="Work | Thomas Kramer"
+  description="Design work by Thomas Kramer: case studies on Grace One Church and Underline, then product, brand, study and website work, Nydex and a Robinhood concept among them."
+  kind="list"
+  page="work"
+  image={fl[0].pic}
+  graph={[list]}
+>
+  <div class="w page-head">
+    <h1 class="title" data-optical="side bearing"><span class="t"><Ending text="Work" /></span></h1>
+    <p class="intro-line">All of my design work, from full products and brand systems to a single&nbsp;poster.</p>
+  </div>
+
+  <section class="w ws" id="featured" aria-labelledby="featured-h">
+    <h2 id="featured-h" class="work-h" data-optical="side bearing">Featured</h2>
+    <ul class:list={['wall', 'fl', false]}>
+      {fl.map((e, i) => (
+        <Card href={e.href} slug={e.slug} vt={`wall:${e.slug}`} name={e.name} pic={e.t} sizes={CARD_SIZES} video={e.video} ctl={e.ctl} eager={i < 2}>
+          <span class="c">{e.line}</span><span class="rl"><span>{e.role}</span><span>{e.year}</span></span>
+        </Card>
+      ))}
+    </ul>
+  </section>
+
+  <section class="w ws" id="product" aria-labelledby="product-h">
+    <h2 id="product-h" class="work-h" data-optical="side bearing">Product</h2>
+    <ul class:list={['wall', 'fl', 'strip']}>
+      {pr.map((e) => (
+        <Card href={e.href} slug={e.slug} vt={`wall:${e.slug}`} name={e.name} pic={e.t} sizes={CARD_SIZES} video={e.video} ctl={e.ctl}>
+          <span class="c">{e.line}</span><span class="rl"><span>{e.role}</span><span>{e.year}</span></span>
+        </Card>
+      ))}
+    </ul>
+  </section>
+
+  <section class="w ws" id="brand" aria-labelledby="brand-h">
+    <h2 id="brand-h" class="work-h" data-optical="side bearing">Brand</h2>
+    <ul class="br">
+      {br.map((e) => (
+        <li>
+          <a class="card br-row" href={e.href} data-slug={e.slug}>
+            <span class="br-text"><span class="n">{e.name}.</span><span class="c">{e.line}</span><span class="rl"><span>{e.role}</span><span>{e.year}</span></span></span>
+            <span class="br-strip"><span class="br-in">{e.strip.map(({ p, ar, sizes }) => <span class="br-p" style={`--ar: ${ar}`}><img src={p.src} srcset={p.srcset} sizes={sizes} alt="" width={p.width} height={p.height} loading="lazy" decoding="async" /></span>)}</span></span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <ul class="wall fl strip br-phone">
+      {brc.map((e) => (
+        <Card href={e.href} slug={e.slug} vt={`wall:${e.slug}`} name={e.name} pic={e.t} sizes={CARD_SIZES}>
+          <span class="c">{e.line}</span><span class="rl"><span>{e.role}</span><span>{e.year}</span></span>
+        </Card>
+      ))}
+    </ul>
+  </section>
+
+  <section class="w ws" id="studies" aria-labelledby="studies-h">
+    <h2 id="studies-h" class="work-h" data-optical="side bearing">Studies and&nbsp;websites</h2>
+    <ul class:list={['wall', 'fl', 'strip']}>
+      {[...st, ...ws].map((e) => (
+        <Card href={e.href} slug={e.slug} vt={`wall:${e.slug}`} name={e.name} pic={e.t} sizes={CARD_SIZES} video={e.video} ctl={e.ctl}>
+          <span class="c">{e.line}</span><span class="rl"><span>{e.role}</span><span>{e.year}</span></span>
+        </Card>
+      ))}
+    </ul>
+  </section>
+
+  <Marks />
+
+  <section class="w ws more" id="one-offs" aria-labelledby="oo-h">
+    <h2 id="oo-h" class="work-h" data-optical="side bearing">One-offs</h2>
+    <div class="oo-sel">
+      {oo.map((row) => (
+        <ul class="oo-r">
+          {row.map((e) => (
+            <li style={`--ar: ${e.ar}`}>
+              <a class="oo-a" href={e.href}>
+                <span class="oo-p"><img src={e.p.src} srcset={e.p.srcset} sizes={e.sizes} alt={e.it.alt} width={e.p.width} height={e.p.height} loading="lazy" decoding="async" /></span>
+                <span class="pc"><span class="n">{e.it.title}</span><span class="c">{e.it.type}</span></span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ))}
+    </div>
+    <div class="pj-act oo-act"><p class="read"><a href="/one-offs"><span>All one-offs</span><Arrow /></a></p></div>
+  </section>
+</Base>
+
+<style>
+  :global([data-page="work"]) .page-head .title { font-size: 6rem; } /* the one index: a step above every section head; 64, 96, then 160 from 1280 (Part 11: steps, not 11vw) */
+  @media (max-width: 599px) { :global([data-page="work"]) .page-head .title { font-size: 4rem; } }
+  @media (min-width: 1280px) { :global([data-page="work"]) .page-head .title { font-size: 10rem; } }
+  /* The title's box ends on its baseline (taste review, 4 December: it ran 88 px under it at 1440, so
+     the intro sat nearer Featured than its own title). The intro hangs 32 px under the baseline (24 on
+     a phone); every section, Featured too, opens 96 px under the last (64). */
+  @supports (text-box: trim-end cap alphabetic) {
+    :global([data-page="work"]) .page-head .title { text-box: trim-end cap alphabetic; }
+    :global([data-page="work"]) .page-head .intro-line { margin-top: 32px; }
+  }
+  /* Sections: each opens 96 px under the last (64 on a phone), its head 40 px over what it holds (24),
+     as the archive did. */
+  .ws, :global([data-page="work"] .mk) { padding-top: 96px; }
+  .ws > :global(.work-h) + *, :global([data-page="work"] .mk .mk-row), .br-phone { margin-top: 40px; }
+  .br-phone { display: none; } /* a phone's Brand (Part 16); site.css's .wall.fl.strip shows it under 600 */
+
+  /* The card (Featured, Product, Studies and websites): the shared card (site.css, components/Card.astro),
+     two a row from 600 in every section (each on 12 of the 24 columns), one on a phone. A row of cards is
+     a subgrid (site.css), so its names, lines and role lines start on one line. */
+  @media (min-width: 600px) { .fl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* Brand: one ruled row each (site.css, .br), the row one link. The ring lies on the row's rules and
+     runs 12 px past them at the sides, so it never draws a third line. */
+  .br-row:focus-visible { outline: 0; }
+  .br-row:focus-visible::after { content: ""; position: absolute; inset: -1px -12px; border: 2px solid var(--carbon); pointer-events: none; }
+  .br-strip { container-type: inline-size; }
+  /* The strip: every piece whole at one height, 8 px apart, on the mat with a quiet hairline (as a
+     study's specimen); what runs past the column is cut there. */
+  .br-in { display: flex; gap: 8px; height: 22cqw; overflow: clip; }
+  .br-p { flex: none; height: 100%; aspect-ratio: var(--ar); background: var(--mat); outline: 1px solid color-mix(in srgb, var(--carbon) 18%, transparent); outline-offset: -1px; }
+  .br-p img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 120ms var(--ease); }
+  .br-row:active .br-p img { transform: scale(0.985); }
+  :global(html.still) .br-p img { transition: none; }
+
+  /* One-offs: from 900 two rows of three, each piece whole and the row's pieces one height (a piece's
+     share of the row is its proportions); its caption under it, as on /one-offs. */
+  .oo-r { display: flex; gap: var(--g); }
+  .oo-r + .oo-r { margin-top: 40px; }
+  .oo-r > li { flex: var(--ar) 1 0; min-width: 0; }
+  .oo-a { display: block; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  .oo-a:focus-visible { outline-offset: 8px; }
+  .oo-p { display: block; aspect-ratio: var(--ar); background: var(--mat); overflow: clip; }
+  .oo-p img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 120ms var(--ease); }
+  .oo-a:active .oo-p img { transform: scale(0.985); }
+  :global(html.still) .oo-p img { transition: none; }
+  .oo-a .pc .n { text-wrap: balance; }
+  @media (hover: hover) { .oo-a:hover .n { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; } }
+  .oo-a:focus-visible .n { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+  #one-offs .oo-act { margin-top: 48px; }
+  /* Under 900 the six run in one sideways strip at one height, each piece whole on its mat (a wide one
+     capped at 84% of the column, so the next shows its start), one piece a swipe. Sideways only (his
+     21 November rule): overflow auto hidden, overscroll contained, no touch-action; the focus ring
+     sits inside the box. */
+  @media (max-width: 899px) {
+    .oo-sel { --sh: min(56vw, 320px); display: flex; gap: var(--g); overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+    .oo-sel::-webkit-scrollbar { display: none; }
+    .oo-r { display: contents; }
+    .oo-r > li { flex: none; width: min(calc(var(--ar) * var(--sh)), 84%); min-width: 10rem; scroll-snap-align: start; scroll-snap-stop: always; }
+    .oo-p { aspect-ratio: auto; height: var(--sh); }
+    .oo-p img { object-fit: contain; }
+    .oo-a:focus-visible { outline-offset: -2px; }
+    #one-offs .oo-act { margin-top: 40px; }
+  }
+  @media (max-width: 899px) {
+    .ws, :global([data-page="work"] .mk) { padding-top: 64px; }
+    .ws > :global(.work-h) + *, :global([data-page="work"] .mk .mk-row), .br-phone { margin-top: 24px; }
+    .br-in { height: 34cqw; }
+  }
+  @media (max-width: 599px) {
+    @supports (text-box: trim-end cap alphabetic) { :global([data-page="work"]) .page-head .intro-line { margin-top: 24px; } }
+    /* Part 16: a phone shows Brand as cards in one strip (.br-phone), not the rows. */
+    .br { display: none; }
+    /* Part 15: a one-off's name keeps the cards' 20 px; its tile is at least 192 px wide and the name holds two
+       lines at most, so a three-line name no longer sets the strip's height (Thomas's phone: about 100 px of
+       empty space under the shorter captions before All one-offs). */
+    .oo-r > li { min-width: 12rem; }
+    .oo-a .pc .n { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  }
+</style>

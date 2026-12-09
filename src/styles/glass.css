@@ -1,0 +1,364 @@
+/* The control layer: liquid glass. Loaded after site.css. The rules, and where each came from
+   (Apple's Human Interface Guidelines, Materials, as updated 9 September 2025; WWDC25 session 219,
+   "Meet Liquid Glass"; session 356, "Get to know the new design system"):
+
+   1. Glass is the layer that floats over content: the bar, its menus, filters, Contents, buttons and
+      the controls on a film, a viewer and the light table. Content is never glass. (HIG: "Don't use
+      Liquid Glass in the content layer.")
+   2. One clear material for controls, one frosted material for menus, and nothing else: no control
+      sets its own tint. A control stays clear so the work shows through; a menu holds rows of text,
+      so it is frosted. (HIG: regular glass where "components have a significant amount of text";
+      219: the two variants "should never be mixed".)
+   3. Clear is never bare. It keeps a little of the ground and a little blur, each label carries a
+      halo of the ground, and a label turns Carbon or white to suit what shows through. (219: clear
+      glass "needs a dimming layer"; "localized dimming" for a small footprint; small elements "flip
+      from light to dark". Menus do not flip: "their surface area is too big".)
+   4. Never glass on glass. A control that would pass under the bar leaves first; a choice inside a
+      capsule is a white pill or a fill, not more glass. (219: "always avoid glass on glass"; "use
+      fills, transparency, and vibrancy for the top elements".)
+   5. Shapes are capsules, and a shape inside another is concentric: inner radius = outer radius
+      minus the padding between them. (356: fixed, capsule and concentric shapes.)
+   6. Controls that belong together share one piece of glass. (356: grouped items "share a
+      background".)
+   7. Where text would run under a fixed capsule the page fades into the ground first. (219 and 356:
+      the soft scroll edge effect.)
+   8. Readers who ask for less get less: reduced transparency frosts the glass nearly solid, more
+      contrast makes it solid with a Carbon ring, reduced motion lands every spring at once. (219.)
+   9. A touch target is 44 px; spacing steps are 4, 8, 12, 16, 20, 24.
+
+   The site's own floor, above Apple's: a label on glass reads at 4.5:1 or better over any backdrop
+   and 7:1 over the site's own pages. An opaque override is allowed only with a measured failure.
+
+   The material here is all a browser needs. components/Liquid.astro adds the WebGL2 glass where a
+   browser can run it (html.gl-live), the springs under a press, and the lenses. */
+
+:root {
+  --gl-tint: 32%;            /* how much of the ground a control's glass keeps (Thomas chose this step, 22 November) */
+  --gl-blur: 4px;            /* slight frost: words in a poster stop competing with a label, and the art keeps its shapes and colour (compared at 1, 2, 3, 4 and 8 px, 23 November) */
+  --gl-menu-tint: 66%;       /* a menu's frost */
+  --gl-menu-blur: 16px;
+  --gl-tint-dark: 14%;       /* a control over a ground that is dark all over (Contact's night sky): less paper, so the glass stays clear, not milky */
+  --gl-halo: color-mix(in srgb, var(--ground) 98%, transparent); /* hugs a label's letters */
+  --gl-fill: color-mix(in srgb, var(--carbon) 7%, transparent);    /* a choice hovered inside glass; a track on paper */
+  --gl-fill-2: color-mix(in srgb, var(--carbon) 12%, transparent); /* held, or chosen */
+  /* The rim: light from the top left, a thinner return at the bottom right, a hairline all round. */
+  --gl-rim: inset 0 0 0 0.5px rgb(255 255 255 / 0.55), inset 1px 1px 0.5px -0.5px rgb(255 255 255 / 0.95), inset -1px -1px 0.5px -0.5px rgb(255 255 255 / 0.55);
+  --gl-shadow: 0 0 0 0.5px rgb(20 20 20 / 0.07), 0 1px 2px rgb(20 20 20 / 0.06), 0 8px 24px rgb(20 20 20 / 0.1);
+  --spring: cubic-bezier(0.32, 0.72, 0, 1); /* Apple's sheet curve */
+}
+/* A label over a dark backdrop (lib/glass/surface.ts sets this) turns white, and its halo dark. */
+html [data-glass-light][data-glass-light] { --carbon: #F6F6F3; --graphite: #ECEAE6; --gl-fill: rgb(20 20 20 / 0.22); --gl-fill-2: rgb(20 20 20 / 0.32); --gl-halo: rgb(20 20 20 / 0.98); color: var(--carbon); } /* a hover deepens under a white label: lightening it cost 7:1 */
+:is(.bar .name, .bar ul a, .bar .nav-l, .bar .menu, .seg button, .toc :is(a, button), .clip-btn, .hint, .zoom button, .zoom > span, .pan button, .v-nav button, .v-press, .button) { text-shadow: 0 0 1px var(--gl-halo), 0 0 1px var(--gl-halo), 0 0 1px var(--gl-halo), 0 0 1px var(--gl-halo), 0 0 2px var(--gl-halo), 0 0 2px var(--gl-halo), 0 0 2px var(--gl-halo), 0 0 2px var(--gl-halo), 0 0 3px var(--gl-halo), 0 0 4px var(--gl-halo), 0 0 8px var(--gl-halo); } /* four layers at 2 px, not two: over a poster a label's worst edge read 6.3:1 (23 November) */
+:is(.bar .name, .bar .menu, .zoom button, .pan button, .v-nav button, .button, .clip-btn) svg { filter: drop-shadow(0 0 1px var(--gl-halo)) drop-shadow(0 0 1px var(--gl-halo)) drop-shadow(0 0 1px var(--gl-halo)) drop-shadow(0 0 2px var(--gl-halo)); } /* four layers: one left the thin strokes of the name at 3.8:1 where it straddled dark and light (measured 23 November) */
+
+/* ---- The material ---------------------------------------------------------------------------------
+   On the element itself, or on its ::before where the element holds another piece of glass. Every
+   control is on this one list; none sets a tint of its own. */
+.bar .name, .seg, .toc, .clip-btn, .hint, .zoom, .pan button, .bar .menu, .button, .button.draw-play, .v-press, .v-nav button:not(.v-press) {
+  -webkit-backdrop-filter: blur(var(--gl-blur)) saturate(1.8);
+  backdrop-filter: blur(var(--gl-blur)) saturate(1.8);
+  background-color: color-mix(in srgb, var(--ground) var(--gl-tint), transparent);
+  box-shadow: var(--gl-rim), var(--gl-shadow);
+  border: 0;
+}
+@media (min-width: 900px) {
+  .bar .sub, .bar nav > ul::before {
+    -webkit-backdrop-filter: blur(var(--gl-blur)) saturate(1.8);
+    backdrop-filter: blur(var(--gl-blur)) saturate(1.8);
+    background-color: color-mix(in srgb, var(--ground) var(--gl-tint), transparent);
+    box-shadow: var(--gl-rim), var(--gl-shadow);
+    border: 0;
+  }
+  .bar nav > ul { position: relative; isolation: isolate; }
+  .bar nav > ul::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
+}
+
+/* ---- The engine's canvas (lib/glass) ---------------------------------------------------------------
+   Once it has drawn a frame the host drops its CSS material. Without WebGL2 that never happens. */
+:where([data-glass-host]) { position: relative; isolation: isolate; }
+[data-glass-host][data-glass-ready] { background: transparent !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* A host that clips or scrolls cannot show a shadow from its canvas, so it keeps the CSS one. */
+[data-glass-host][data-glass-clip][data-glass-ready] { box-shadow: var(--gl-shadow) !important; }
+.gl-canvas { position: absolute; z-index: -1; max-width: none; width: 0; height: 0; pointer-events: none; }
+.gl-stick { position: sticky; display: block; }
+.bar nav > ul[data-glass-ready]::before { display: none; }
+.lq[data-glass-ready]::after { display: none; }
+.lq-knob[data-live] > .lqg-glass { opacity: 0; }
+@media print { .gl-canvas { display: none; } }
+
+/* ---- Never glass on glass ---------------------------------------------------------------------------
+   A stuck control is let go where its section ends and would ride up under the bar: it fades out
+   first (Liquid.astro, leave()). Still in the tab order: focus brings it back to its line. */
+:where(.seg, .toc, .oo-ctl, .lx-ctl) { transition: opacity 160ms var(--ease); }
+.gl-left:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; } /* focus-visible: a click leaves focus behind, and the control then rode under the bar */
+.gl-left:not(:has(:focus-visible)) * { pointer-events: none; }
+.toc.gl-left { z-index: 4; } /* keyboard focus keeps it visible: it passes under the bar, as the other controls do */
+html.still :is(.seg, .toc, .oo-ctl, .lx-ctl) { transition: none; }
+
+/* ---- The bar: two capsules floating over the page ----------------------------------------------- */
+.bar { background: none; pointer-events: none; transition: none; }
+.bar > * { pointer-events: auto; }
+/* No fade behind the bar (Thomas, 22 November): the glass and the halo on its labels carry the text. */
+:root.over-foot .bar { --gl-tint: var(--gl-menu-tint); --gl-blur: var(--gl-menu-blur); --gl-halo: transparent; } /* the footer runs from paper to dark behind the bar: only the frosted material holds 7:1 on all of it */
+.bar .name { display: flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 999px; transition: scale 240ms var(--spring); }
+.bar .name:active { scale: 0.96; }
+.bar .name svg { height: 18px; }
+.bar ul a, .bar .nav-l { background-image: none; transition: background-color 160ms var(--ease), color 160ms var(--ease); }
+
+@media (min-width: 900px) {
+  .bar ul { gap: 2px; padding: 4px; border-radius: 999px; font-size: 1rem; line-height: 1.25rem; }
+  /* Every control in a capsule is a full 44 for a mouse too, so the nav capsule is 52 in the 64 bar and
+     the name's capsule matches it (11 November: it was 36, and 44 only under a finger). */
+  .bar ul > li > a, .bar .nav-l { display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 999px; }
+  .bar .name { height: 52px; }
+  .bar .nav-l { gap: 2px; padding: 0 14px; }
+  .bar ul > li > a:hover, .bar .has-sub:is(:hover, :focus-within) .nav-l { background-color: var(--gl-fill); }
+  /* The page the reader is on is a raised white pill, the way a segmented control marks its choice, so a
+     hover (a tint) never passes for it and it never reads as greyed out. */
+  .bar ul > li > a[aria-current], .bar .has-sub > .nav-l[aria-current], .bar .sub a[aria-current] { background-color: #fff; box-shadow: 0 0 0 0.5px rgb(20 20 20 / 0.08), 0 1px 3px rgb(20 20 20 / 0.16); }
+  /* Work's menu: its own piece of glass under the capsule, growing out of the button. Radius 22 with
+     6 of padding, so its rows are 16. */
+  .bar .sub {
+    top: calc(100% + 12px); left: -4px; min-width: 184px; padding: 6px; border-radius: 22px; --gl-tint: var(--gl-menu-tint); --gl-blur: var(--gl-menu-blur); --gl-halo: transparent;
+    transform-origin: 24px 0; scale: 0.9; translate: 0 -6px;
+    transition: opacity 160ms var(--ease), scale 240ms var(--spring), translate 240ms var(--spring);
+  }
+  .bar .has-sub:is(.hov, :focus-within, .linger):not(.shut) .sub { scale: 1; }
+  .bar .sub::before { content: ""; position: absolute; inset: -16px 0 auto; height: 16px; background: none; box-shadow: none; } /* the pointer's bridge from Work */
+  .bar .sub li + li { margin-top: 2px; }
+  .bar .sub a { display: flex; align-items: center; height: 44px; padding: 0 14px; border-radius: 16px; }
+  .bar .sub a:not([aria-current]):hover { background-color: var(--gl-fill); }
+  .bar .sub a:focus-visible { outline-offset: -2px; } /* the rows sit 2 px apart */
+}
+
+/* Phones: the menu button is a glass circle, and the menu a frosted sheet that grows out of it over a
+   dimmed page (a menu, not a takeover: the page stays in sight behind it). */
+@media (max-width: 899px) {
+  .bar .menu {
+    margin-right: 0; border-radius: 50%;
+  }
+  .bar .menu i { width: 18px; }
+  .bar::after { content: ""; position: fixed; inset: 0; z-index: -1; background: rgb(20 20 20 / 0.22); opacity: 0; pointer-events: none; transition: opacity var(--vt) var(--ease); }
+  .menu-open .bar::after { opacity: 1; pointer-events: auto; }
+  .bar nav {
+    inset: 64px var(--m) auto; max-height: calc(100svh - 80px); overflow: hidden auto; overscroll-behavior: contain; scroll-padding-block: 16px; padding: 8px; border-radius: 28px; --gl-tint: var(--gl-menu-tint); --gl-blur: var(--gl-menu-blur); --gl-halo: transparent;
+    -webkit-backdrop-filter: blur(var(--gl-blur)) saturate(1.8); backdrop-filter: blur(var(--gl-blur)) saturate(1.8);
+    background-color: color-mix(in srgb, var(--ground) var(--gl-tint), transparent); box-shadow: var(--gl-rim), var(--gl-shadow), 0 24px 64px rgb(20 20 20 / 0.18);
+    clip-path: none; opacity: 0; scale: 0.5; transform-origin: calc(100% - 22px) -32px;
+    transition: opacity calc(var(--vt) * 0.6) var(--ease), scale var(--vt) var(--spring), visibility 0s var(--vt);
+  }
+  .menu-open .bar nav { clip-path: none; opacity: 1; scale: 1; transition: opacity calc(var(--vt) * 0.6) var(--ease), scale var(--vt) var(--spring); }
+  /* A phone's or tablet's sheet is as wide as its labels need, under the button that opened it. */
+  .bar nav { left: auto; box-sizing: border-box; width: 196px; }
+  /* A phone on its side: the three pages in one row, as the bar sets them from 900, so the sheet ends
+     at 132 px and leaves the page under it in sight (QA, 3 December: a column reached 236 and laid its
+     frost over the lede). The lens runs one column only (Liquid.astro), so here a tap is a plain link
+     and the page you are on keeps the fill. */
+  @media (max-height: 480px) {
+    .bar nav { width: auto; }
+    .bar nav > ul { flex-direction: row; }
+    .bar nav > ul.lq-menu > .lq-knob { display: none; }
+    .bar nav > ul.lq-menu a:is([aria-current="page"], :not(.nav-l)[aria-current]) { background-color: var(--gl-fill); }
+  }
+  /* Rows of 52 at radius 20: 28 minus the sheet's 8. */
+  .bar ul { font: 500 1rem/1.5rem var(--sans); letter-spacing: 0; }
+  .bar ul a { display: flex; align-items: center; min-height: 52px; padding: 0 16px; border-radius: 20px; }
+  .bar ul a:active, .bar ul a:is([aria-current="page"], :not(.nav-l)[aria-current]) { background-color: var(--gl-fill); }
+  /* Work is a row that opens its hub; its five pages sit indented under it, always open, so no chevron. */
+  .bar .nav-l { display: flex; align-items: center; min-height: 52px; padding: 0 16px; }
+  .bar .nav-l .chev { display: none; }
+  .bar .sub a { padding-left: 28px; }
+  .bar .sub { padding: 0; font: inherit; background: none; border: 0; }
+  /* Keyed on .has-sub, not on nav: the lens shows a copy of this list, and the copy must lay out the same. */
+  .bar ul > .has-sub + li { margin-top: 8px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--carbon) 10%, transparent); }
+  /* The selection is a pill of glass that follows a finger down the rows and turns to a lens while it
+     moves (Liquid.astro, menu()); let go, and the row under it opens. */
+  .bar ul.lq-menu { touch-action: pinch-zoom; }
+  .lq-menu a { position: relative; z-index: 1; }
+  .lq-menu > .lq-knob { z-index: 2; }
+  /* The pill is a lens at rest too (Thomas, 17 November): lib/glass/lens.ts draws it. */
+  .lq-menu .lqg-glass { background: var(--gl-fill); box-shadow: none; }
+  .bar ul.lq-menu a:active, .bar ul.lq-menu a:is([aria-current="page"], :not(.nav-l)[aria-current]) { background-color: transparent; }
+}
+
+/* ---- Buttons ---------------------------------------------------------------------------------------
+   The same clear glass on paper, over a picture and over Contact's sky (23 November: on paper they were
+   a grey fill wherever the engine did not draw, which is what showed over the sky). A hover or a hold
+   deepens the tint. All take the spring and the light under the finger from the script. */
+.button, .v-press, .v-nav button:not(.v-press) {
+  border: 0; border-radius: 999px; background-image: none; color: var(--carbon);
+  transition: background-color 160ms var(--ease), color 160ms var(--ease), scale 120ms var(--ease);
+}
+.button, .v-press { justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; font-size: 1rem; line-height: 1.25rem; font-weight: 500; white-space: nowrap; }
+.proto-load { border-radius: 999px; padding: 0 28px; }
+.clip-btn { left: auto; right: 16px; bottom: 16px; padding: 0; border-radius: 999px; } /* one place for every film's control: inside the picture, 16 px from its bottom-right corner (Part 13); a 44 px circle with a symbol (Part 17) */
+/* Where the recorded site has its own control in that corner, the pill takes the bottom-left one. */
+.ctl-start .clip-btn, .clip-btn.ctl-start { left: 16px; right: auto; }
+/* Over white art (Uber's widgets) the clear pill lost its edge: the plate's hairline keeps it (Part 12). */
+.clip-btn:not(:focus-visible) { outline: 1px solid color-mix(in srgb, var(--carbon) 18%, transparent); outline-offset: -1px; }
+@media (hover: hover) {
+  .button:hover, .v-press:hover, .v-nav button:not(.v-press):hover { background-color: var(--gl-fill-2); color: var(--carbon); }
+  .clip-btn:hover, .pan button:hover { background-color: var(--gl-fill-2); color: var(--carbon); }
+}
+@media (hover: none) {
+  .button:hover, .v-press:hover, .clip-btn:hover, .pan button:hover { background-color: color-mix(in srgb, var(--ground) var(--gl-tint), transparent); color: var(--carbon); }
+}
+.v-press[aria-pressed="true"] { background-color: var(--gl-fill-2); }
+:is(.button, .v-press, .proto-load, .clip-btn):focus-visible { outline-offset: 3px; }
+/* Under the script the spring does the press, and a light follows the finger. */
+.lq:active { scale: none; }
+:is(.button, .v-press, .proto-load, .clip-btn, .pan button, .zoom button, .bar .menu, .v-nav button).lq::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(circle at var(--lx, 50%) var(--ly, 30%), rgb(255 255 255 / calc(var(--lq-p, 0) * 0.6)), transparent 70%);
+}
+.proto-load.lq::after { background: radial-gradient(circle at var(--lx, 50%) var(--ly, 30%), rgb(255 255 255 / calc(var(--lq-p, 0) * 0.3)), transparent 70%); }
+.bar .menu.lq { overflow: visible; }
+
+/* ---- Segmented controls ----------------------------------------------------------------------------
+   The /projects filters ride in one glass capsule that stays under the bar while the wall scrolls
+   beneath it. The selection is a pill inside (44 in a 52 capsule, 4 of padding); held or moving it
+   turns to a lens (site.css, .lq-seg). */
+.seg { position: sticky; top: 64px; z-index: 4; display: flex; width: fit-content; max-width: 100%; margin-top: 32px; margin-left: -4px; padding: 4px; border-radius: 999px; }
+.filters { flex-wrap: nowrap; gap: 0; margin: 0; }
+.filters button { min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 999px; font-size: 1rem; line-height: 1.25rem; white-space: nowrap; transition: color 160ms var(--ease), background-color 160ms var(--ease); }
+.filters button { position: relative; }
+.filters button span:first-child, .filters button:hover span:first-child, .filters [aria-pressed="true"] span:first-child { padding: 0; background: none; }
+@media (hover: hover) { .filters button:hover { color: var(--carbon); } :is(.filters, .views) button:not([aria-pressed="true"]):hover { background-color: var(--gl-fill); } }
+.filters:not(.lq-seg) [aria-pressed="true"] { background-color: var(--gl-fill-2); }
+.wall { margin-top: 24px; }
+@media (max-width: 899px) {
+  /* On a phone it scrolls with the page: the bar alone keeps the top. */
+  .seg { position: relative; top: auto; margin-top: 24px; }
+}
+@media (max-width: 599px) {
+  .seg { width: calc(100% - 8px); margin-left: 0; } /* content box: glass edge on the column, as the Contents capsule */
+  .filters { flex: 1; justify-content: space-between; }
+  .filters button { flex: 1 1 auto; padding: 0 10px; }
+  .filters .num { margin-left: 4px; }
+}
+@media (max-width: 379px) { .button { padding: 0 16px; font-size: 0.875rem; } } /* a long label stays inside a 320 px screen */
+@media (max-width: 379px) { .filters button { padding: 0 6px; font-size: 0.875rem; } .filters .num { display: none; } }
+/* A capsule that scrolls sideways (One-offs' filters, Contents) scrolls sideways only. overflow-x: auto
+   turns overflow-y to auto too, and the lens's box reaches 35 px past its pill on every side (the room
+   its refraction samples from, trimmed by clip-path, which leaves layout alone), so the row scrolled
+   31 px up and down under a wheel. The knob's mount now clips at the capsule's 4 px of padding, where
+   the scroller clips anyway, and a vertical swipe or wheel passes to the page. A finger may pan the
+   row sideways from a filter, not only drag the pill. */
+:is(.oo-ctl .seg:first-child, .toc-s, .lx-ctl) { overflow-y: hidden; overscroll-behavior-y: auto; }
+/* The phone menu runs up and down only: the same lens box, on the last item, had it drifting 27 px both ways. */
+.oo-ctl .seg:first-child .lq-seg { touch-action: pan-x pan-y pinch-zoom; }
+
+/* A case's prototype tabs: the same control on paper, so its track is a fill and its selection a
+   raised pill. */
+.proto-tabs { gap: 0; padding: 3px; border-radius: 999px; background-color: var(--gl-fill); }
+.proto-tabs button, .proto-tabs button + button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; transition: background-color 160ms var(--ease), box-shadow 160ms var(--ease); }
+.proto-tabs button[aria-pressed="true"] { background-color: #fff; color: var(--carbon); box-shadow: 0 0 0 0.5px rgb(20 20 20 / 0.06), 0 1px 3px rgb(20 20 20 / 0.14); }
+.proto-bar { border-bottom-color: color-mix(in srgb, var(--carbon) 18%, transparent); }
+
+/* ---- Switch: an on/off button's state, its knob a lens (Liquid.astro, toggle()) --------------------- */
+.lq.lq-sw { position: relative; display: inline-block; flex: none; width: 55px; height: 24px; border-radius: 12px; background-color: var(--gl-fill-2); }
+.lq-sw .lqg-glass { background: #fff; box-shadow: 0 1px 3px rgb(20 20 20 / 0.24); }
+.zine-fold:has(.lq-sw) span::before { display: none; }
+.proto-tabs.lq-seg button[aria-pressed="true"] { background-color: transparent; box-shadow: none; }
+
+/* ---- Sliders: Apple's track, 6 high --------------------------------------------------------------- */
+.lq-range .rs-track { height: 6px; border-radius: 3px; background: var(--gl-fill-2); }
+.lq-range .rs-track i { border-radius: 3px; }
+
+/* ---- The light table's controls --------------------------------------------------------------------
+   Zoom is one capsule of three parts; each arrow is its own glass circle; the hint is a glass label. */
+.hint { top: 16px; padding: 8px 16px; border-radius: 999px; }
+.zoom { bottom: 20px; gap: 0; width: 44px; border-radius: 22px; }
+.zoom button, .zoom button:hover, .zoom button[aria-disabled="true"]:hover { background: none; border-radius: 22px; }
+.zoom span { background: none; }
+.zoom button:focus-visible { outline-offset: -4px; } /* inside the capsule, clear of the 100% */
+.v-press:has(> .lq-sw)::before { display: none; } /* the switch shows the state */
+@media (hover: hover) { .zoom button:not([aria-disabled="true"]):hover { background-color: var(--gl-fill); color: var(--carbon); } }
+.pan.pan { bottom: 20px; gap: 6px; }
+.pan button { border-radius: 50%; }
+
+/* ---- The viewers' toolbar: three circles, grouped ------------------------------------------------- */
+.v-nav { gap: 8px; }
+.v-nav button:not(.v-press) { width: 44px; border-radius: 50%; }
+.v-nav button:not(.v-press):hover span { background-size: 0 1px; }
+.v-nav button[data-close] { margin-left: 8px; } /* Close stands a little apart from Previous and Next */
+.v-nav .ic { scale: 1.25; }
+.v-top { padding-block: 10px; }
+
+/* ---- For readers who ask for less ------------------------------------------------------------------ */
+@media (prefers-reduced-transparency: reduce) {
+  html:root { --gl-tint: 96%; --gl-blur: 0px; --gl-menu-tint: 96%; --gl-menu-blur: 0px; }
+}
+@media (prefers-contrast: more) {
+  html:root { --gl-tint: 100%; --gl-shadow: 0 0 0 1px var(--carbon); --gl-menu-tint: 100%; --gl-fill: color-mix(in srgb, var(--carbon) 12%, transparent); }
+}
+/* Forced colours (Windows contrast themes): glass turns to Canvas with a CanvasText rule, lenses go,
+   and a selection or held thumb shows as a Highlight outline. Same rule as the public kit. */
+@media (forced-colors: active) {
+  .bar .name, .seg, .toc, .clip-btn, .hint, .zoom, .pan button, .bar .menu, .bar .sub, .bar nav > ul::before, .button, .proto-load, .v-press, .v-nav button:not(.v-press) {
+    -webkit-backdrop-filter: none; backdrop-filter: none; background: Canvas; border: 1px solid CanvasText; box-shadow: none;
+  }
+  /* The pill alone takes the ring: the knob is only its mount and spans the whole track, so a border
+     on it drew a second, square ring round the capsule (11 November). */
+  .lq-knob { background: none; }
+  .lqg-glass { background: Canvas; border: 2px solid Highlight; }
+  .lq-range .rs-track { background: GrayText; }
+}
+html.still :is(.bar nav, .bar .sub, .bar::after) { transition-duration: 0s; }
+@media (hover: hover) { .button.draw-play:hover { background-color: var(--gl-fill-2); } }
+
+/* A link that leaves the site carries the out arrow everywhere: the footer, Contact, and a case's links. */
+.visit a { display: inline-flex; align-items: center; gap: 8px; }
+
+/* The phone menu's selection has no place on the desktop bar. Doubled to outrank site.css's .lq > .lq-knob.lq-knob. */
+@media (min-width: 900px) { .lq-menu > .lq-knob.lq-knob { display: none; } }
+
+/* ---- Contents (Terms, the style guide, every case): the filters' capsule, for a page's sections ---- */
+/* Its glass edge on the column, like the logo pill above it (QA, 3 December: it hung 4 px left). */
+.toc { position: sticky; top: 64px; z-index: 6; display: flex; width: fit-content; max-width: 100%; margin: 32px 0 0; padding: 4px; border-radius: 999px; }
+.toc-s { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: 999px; }
+.toc-s::-webkit-scrollbar { display: none; }
+.toc ol { display: flex; gap: 2px; width: max-content; margin: 0; padding: 0; list-style: none; border-radius: 999px; position: relative; }
+/* The lens is the selection. A finger on it drags it; a finger anywhere else scrolls the row. */
+.toc ol.lq-seg { touch-action: pan-x pan-y pinch-zoom; }
+:is(.seg, .toc) .num { color: inherit; } /* graphite misses 7:1 on glass */
+.toc ol.lq-seg [aria-current] { background-color: transparent; box-shadow: none; touch-action: pan-y pinch-zoom; }
+/* Buttons too: the style guide's example capsule shows the control without going anywhere. */
+.toc :is(a, button) { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 var(--tp, 14px); border: 0; border-radius: 999px; background-color: transparent; font: inherit; font-size: 1rem; line-height: 1.25rem; color: var(--graphite); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color 160ms var(--ease), color 160ms var(--ease); }
+.toc :is(a, button)[aria-current] { background-color: #fff; box-shadow: 0 0 0 0.5px rgb(20 20 20 / 0.08), 0 1px 3px rgb(20 20 20 / 0.16); color: var(--carbon); }
+:is(.seg, .toc) :is(a, button) { color: var(--carbon); }
+.toc :is(a, button):focus-visible { outline-offset: -4px; }
+/* At 400% zoom a window is under 500 px tall, and a capsule stuck under the bar would take a third
+   of it: there it scrolls away with the page (11 November). */
+@media (max-height: 500px) { .toc { position: static; } }
+html { scroll-padding-top: 128px; scroll-padding-bottom: 32px; } /* a section lands clear of the bar and the capsule; a focus ring clears the window's foot */
+html:has(.bar :focus) { scroll-padding-top: 0; } /* the bar is already in view; with the padding, a Tab onto it scrolled the page up */
+/* In a short window (400% zoom, a phone on its side) a stuck bar takes up to a third of the height and hides what has focus: it scrolls away, as the capsule does. */
+@media (max-height: 500px) { .bar { position: relative; } html { scroll-padding-block: 16px; } }
+/* On a phone or a tablet the capsule sits at the foot of the screen, where the thumb is, and the top keeps
+   only the bar (17 November; at 768 it sat over the reading column). It shows once the reader is past its place in the page and hides over the footer
+   (Contents.astro sets .away). Short windows keep the static capsule above. */
+@media (max-width: 899px) and (min-height: 501px) {
+  html { scroll-padding-top: 88px; }
+  nav.toc { position: fixed; top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; margin: 0; max-width: calc(100% - 2 * var(--m) - 8px); /* content box: its glass edge on the text column, 10 px off the foot as the bar's pills are off the top */ transition: translate 320ms var(--ease), opacity 200ms var(--ease); }
+  @media (max-width: 599px) { nav.toc { width: calc(100% - 2 * var(--m) - 8px); } } /* a phone's capsule always spans the column */
+  nav.toc.away { translate: -50% calc(100% + 24px); opacity: 0; visibility: hidden; transition: translate 320ms var(--ease), opacity 200ms var(--ease), visibility 0s 320ms; }
+  html.still nav.toc { transition: none; }
+  /* The bar's fade, mirrored: text dissolves into the ground before it reaches the capsule instead of
+     showing through the glass. */
+  :root:has(nav.toc) body::after {
+    content: ""; position: fixed; inset: auto 0 0; z-index: 5; height: calc(90px + env(safe-area-inset-bottom)); pointer-events: none;
+    background: linear-gradient(to top,
+      var(--ground) 20%,
+      color-mix(in srgb, var(--ground) 92%, transparent) 30%,
+      color-mix(in srgb, var(--ground) 80%, transparent) 40%,
+      color-mix(in srgb, var(--ground) 64%, transparent) 50%,
+      color-mix(in srgb, var(--ground) 46%, transparent) 60%,
+      color-mix(in srgb, var(--ground) 29%, transparent) 70%,
+      color-mix(in srgb, var(--ground) 15%, transparent) 80%,
+      color-mix(in srgb, var(--ground) 5%, transparent) 90%,
+      color-mix(in srgb, var(--ground) 0%, transparent));
+    transition: opacity 200ms var(--ease);
+  }
+  :root:has(nav.toc.away) body::after { opacity: 0; }
+}

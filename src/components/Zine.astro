@@ -1,0 +1,569 @@
+---
+// The zine as the printed object (spec §7): a book of uniform 396 pt pages that turn on StPageFlip
+// (corner peel, curl shading, cast shadow, hard covers), and a fold-out drawn as its own layer over
+// the spread. Without script it is the eleven flat sheets, stacked and captioned.
+import type { ZineFace, ZineLeaf, ZineSpread } from '../data/studies'
+import { pic, plate, SIZES } from '../lib/img'
+interface Props { title: string; leaves: ZineLeaf[]; spreads: ZineSpread[] }
+const { title, leaves, spreads } = Astro.props
+
+// The book's pages, in reading order with the fold-out shut. Every page is 396 pt; the two faces of
+// the fold-out leaf are narrower, so their pages are drawn as the printed sheet looks at that spot:
+// page 7 shows the strip of page 11 that sits past its edge; page 8 is the flap (page 8) lying on
+// page 10, with the edge of page 6 beside it. Each layer is [face, left pt, width pt]; the last is
+// the page's own face and carries the alt text.
+type Layer = [ZineFace, number, number]
+const fl = leaves.findIndex((l) => l.flap)
+const FL = leaves[fl]
+const pages: { ls: Layer[]; c?: ['l' | 'r', number] }[] = leaves.flatMap((l, i) => i !== fl
+  ? [{ ls: [[l.front, 0, 396]] as Layer[] }, { ls: [[l.back, 0, 396]] as Layer[] }]
+  : [
+      { ls: [[leaves[i + 1].front, 0, 396], [l.front, 0, l.front.w]] as Layer[], c: ['r', 396 - l.front.w] as ['r', number] },
+      { ls: [[leaves[i - 1].back, 0, 396], [l.back, 396 - l.back.w, l.back.w], [l.flap!.front, 396 - l.back.w, l.flap!.front.w]] as Layer[], c: ['l', 396 - l.back.w] as ['l', number] },
+    ])
+const last = pages.length - 1
+const FP = 2 * fl + 1 // the page the fold-out opens from
+const hard = (i: number) => i < 2 || i > last - 2
+
+// Stops. p: the book's page (the spread's left page, or the cover or back alone); o: the
+// fold-out, 0 shut, 1 open.
+type Stop = { p: number; o: 0 | 1; l: string; fold?: 1 }
+const N = leaves.length
+const num = (f: ZineFace) => f.label.match(/^Page (\d+)$/)?.[1]
+const named = (fs: ZineFace[]) => {
+  const ns = fs.map(num)
+  return ns.length > 1 && ns.every(Boolean) ? `Pages ${ns[0]} and ${ns.at(-1)}` : fs[0].label
+}
+const two: Stop[] = []
+for (let t = 0; t <= N; t++) {
+  const L = leaves[t - 1], R = leaves[t]
+  const left = L && (L.flap ? L.flap.front : L.back)
+  const shown = [left, R?.front].filter((f): f is ZineFace => !!f && !f.label.startsWith('Inside'))
+  const p = t === 0 ? 0 : t === N ? last : 2 * t - 1
+  two.push({ p, o: 0, l: named(shown) + (L?.flap ? '. This leaf folds out' : ''), ...(L?.flap && { fold: 1 }) })
+  if (L?.flap) two.push({ p, o: 1, fold: 1, l: `Fold-out, pages ${num(L.flap.back)} to ${num(R.front)}` })
+}
+const SZ = 'min(46vw, 480px)'
+const P = new Map<string, Awaited<ReturnType<typeof pic>>>()
+for (const f of [...leaves.flatMap((l) => [l.front, l.back, ...(l.flap ? [l.flap.front, l.flap.back] : [])])]) if (!P.has(f.src)) P.set(f.src, await pic(f.src, [550, 1100]))
+const S = await Promise.all(spreads.map(async (s) => ({ ...s, p: await plate(s.src) })))
+// One face, as a layer: lazy (data-src) except the cover. Every use of a face has the same sizes, so
+// a face drawn in two places is one request.
+const img = (f: ZineFace, x = 0, w = 396, alt = '') => ({ f: P.get(f.src)!, x, w, alt })
+const pad = (n: number) => String(n).padStart(2, '0')
+const ov = { p: FP, bw: FL.back.w, fw: FL.flap!.front.w }
+---
+<section class="zine" data-zine aria-label={title} data-stops={JSON.stringify(two)} data-fold={JSON.stringify(ov)}>
+  <div class="zine-top">
+    <p class="v-count"><span class="sr">Stop </span><span class="num zine-i">01</span><span class="v-pt" aria-hidden="true"></span><span class="sr"> of </span><span class="num zine-t">{pad(two.length)}</span></p>
+    <p class="zine-l" aria-live="polite">{two[0].l}</p>
+    <p class="v-nav">
+      <button type="button" class="v-press zine-fold off" aria-pressed="false"><span>Unfold</span></button>
+      <button type="button" data-go="-1" aria-label="Previous page" aria-disabled="true"><b class="ic prev" aria-hidden="true"><i></i><i></i><i></i></b><span>Previous</span></button>
+      <button type="button" data-go="1" aria-label="Next page"><span>Next</span><b class="ic next" aria-hidden="true"><i></i><i></i><i></i></b></button>
+    </p>
+  </div>
+  <div class="zine-stage" tabindex="0" role="group" aria-roledescription="book" aria-label={title} style="--xp: -198">
+    <div class="zine-book">
+      <div class="zine-pf">
+        {pages.map((pg, i) => (
+          <div class="zp" data-density={hard(i) ? 'hard' : 'soft'} aria-hidden={i ? 'true' : undefined}>
+            {pg.ls.map(([f, x, w], j) => {
+              const m = img(f, x, w, j === pg.ls.length - 1 ? f.alt : '')
+              return i === 0
+                ? <img src={m.f.src} srcset={m.f.srcset} sizes={SZ} width={m.f.width} height={m.f.height} alt={m.alt} fetchpriority="high" />
+                : <img data-src={m.f.src} data-srcset={m.f.srcset} sizes={SZ} width={m.f.width} height={m.f.height} alt={m.alt} style={`--x: ${x}; --w: ${w}`} decoding="async" />
+            })}
+            {pg.c && <i class={`zine-crease ${pg.c[0]}`} style={`--o: ${pg.c[1]}`} aria-hidden="true"></i>}
+          </div>
+        ))}
+      </div>
+      {/* The fold-out, drawn over the spread from its spine (the right edge of page 8). Base: page 10
+          with page 6's edge; the flap, hinged at page 10's outer edge, page 8 on its front, page 9 on its
+          back. */}
+      <div class="zine-ov" style={`--fl: ${-ov.bw}; --fw: ${ov.fw}`}>
+        <div class="zo zo-base" aria-hidden="true">
+          {[img(leaves[fl - 1].back), img(FL.back, 396 - ov.bw, ov.bw, FL.back.alt)].map((m) => <img data-src={m.f.src} data-srcset={m.f.srcset} sizes={SZ} width={m.f.width} height={m.f.height} alt={m.alt} style={`--x: ${m.x}; --w: ${m.w}`} decoding="async" />)}
+        </div>
+        <div class="zo zo-flap">
+          {[img(FL.flap!.front), img(FL.flap!.back, 0, 396, FL.flap!.back.alt)].map((m, j) => (
+            <span class={`zf zf-${j ? 'b' : 'a'}`} aria-hidden="true"><img data-src={m.f.src} data-srcset={m.f.srcset} sizes={SZ} width={m.f.width} height={m.f.height} alt={m.alt} decoding="async" />{!j && <i class="zine-crease l" aria-hidden="true"></i>}</span>
+          ))}
+        </div>
+      </div>
+      <span class="zine-spine" aria-hidden="true"></span>
+    </div>
+  </div>
+  <p class="zine-hint"><span class="hk">Drag a corner, press a page, or use the arrow keys.</span><span class="ht">Tap the cover, or swipe.</span></p>
+  <ol class="zine-flat">
+    {S.map((s, i) => (
+      <li>
+        <img src={s.p.src} srcset={s.p.srcset} sizes={SIZES.full} width={s.p.width} height={s.p.height} alt={s.alt} loading="lazy" decoding="async" />
+        <p><span class="num">{pad(i + 1)}</span> {s.label}</p>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  .zine { container-type: inline-size; }
+  /* --p: the width of a 396 pt page in CSS px, even, so the spine and a centred cover land on whole
+     pixels. Two pages always share the column. Under 900 px the spread takes the whole column and the mat
+     runs to the screen's edges, so the pages stay as large as they can. Never under 136 px at 320. */
+  .zine { --side: 48px; --gut: 48px; --pad: 48px; --cw: calc(100cqw - 2 * var(--side)); }
+  .zine-stage, .zine-book { --p: round(down, max(min(var(--cw) / 2, 160px), min(var(--cw) / 2, (100svh - 280px) * 396 / 612, 480px)), 2px); --h: calc(var(--p) * 612 / 396); }
+  @media (max-width: 899px) {
+    .zine { --side: 0px; --gut: var(--m); }
+    .zine-stage { margin-inline: calc(-1 * var(--m)); }
+    .zine-stage:focus-visible { outline-offset: -2px; } /* the stage meets the screen's edge */
+  }
+  @media (max-width: 599px) { .zine { --pad: 32px; } }
+
+  /* Counter, label, controls. The label never truncates: it wraps, and the row holds two lines, so a
+     long label does not push the stage down. Under 600 px it takes its own row under the counter. */
+  .zine-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 16px; min-height: 48px; margin-bottom: 12px; }
+  .zine-l { font-size: 1rem; line-height: 1.5rem; text-wrap: pretty; }
+  /* The hollow square rides in the label's own line, raised off the baseline by half the cap height,
+     so its centre sits on the cap middle in any engine and font (flex centring put it 1 to 2 px low). */
+  .zine-fold::before { content: none; }
+  .zine-fold span::before { content: ''; display: inline-block; width: 7px; height: 7px; box-sizing: border-box; margin-right: 8px; border: 1px solid currentColor; vertical-align: calc(0.5cap - 3.5px); }
+  .zine-fold[aria-pressed="true"] span::before { background: var(--signal); border-color: var(--signal); }
+  .zine-fold { min-width: 6.75rem; }
+  .zine-fold.off { visibility: hidden; }
+  .v-nav button[aria-disabled="true"] { color: var(--pewter); cursor: default; }
+  @media (hover: hover) { .v-nav button[aria-disabled="true"]:hover { background-color: var(--gl-fill); color: var(--pewter); } }
+  @media (max-width: 599px) {
+    .zine-top { grid-template-columns: auto auto; justify-content: space-between; row-gap: 4px; }
+    .zine-l { grid-row: 2; grid-column: 1 / -1; }
+  }
+
+  .zine-stage { position: relative; box-sizing: border-box; height: calc(var(--h) + 2 * var(--pad)); padding: var(--pad) var(--gut); background: var(--mat); overflow-x: clip; overflow-y: visible; touch-action: pan-y pinch-zoom; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  /* The book: two pages wide, centred on whole pixels, slid by --xp (pt) so the
+     pages in view sit centred (the cover alone, the back alone, the open fold-out), and scaled by --s
+     only while the fold-out is open on a column too narrow for it. */
+  .zine-book { --bw: calc(var(--p) * 2); position: relative; width: var(--bw); height: var(--h); margin-left: calc(round(down, 50%, 1px) - var(--bw) / 2); transform: translateX(round(calc(var(--xp, 0) * var(--p) / 396), 1px)) scale(var(--s, 1)); }
+  /* StPageFlip sizes its own boxes from the width and height the script hands it; these keep its
+     root to the book and stop its own minimum sizes outliving a resize. */
+  .zine-pf { width: 100%; height: 100%; min-width: 0 !important; min-height: 0 !important; touch-action: pan-y pinch-zoom !important; } /* its own pan-y would block a pinch */
+  /* Zoomed in, one finger pans the page instead of turning it. */
+  .zine.zoomed :is(.zine-stage, .zine-pf) { touch-action: auto !important; }
+  /* A press focuses the stage for the keys; the ring is for keyboard readers. */
+  .zine-stage { scroll-margin-bottom: 12px; }
+  .zine-stage[data-pt]:focus-visible { outline: none; }
+  .zine-pf :global(.stf__wrapper) { height: 100%; }
+  /* A hard page standing on edge rises toward the reader by about (h/2) / (perspective/p - 1). At nine
+     pages deep it stays inside the stage's 48 px mat at every width (46 px at most, at 1440). */
+  .zine-pf :global(.stf__block) { perspective: calc(var(--p) * 9); }
+  /* StPageFlip casts a hard page's shadow across the other half of the book. Beside the cover (left
+     half) and the back (right half) that half is bare mat, so the shadow drawn there is dropped. Its
+     half is told by the mirror StPageFlip puts on it. */
+  .zine.eL .zine-pf :global(:is(.stf__hardShadow, .stf__hardInnerShadow)[style*="rotateY(180deg)"]),
+  .zine.eR .zine-pf :global(:is(.stf__hardShadow, .stf__hardInnerShadow):not([style*="rotateY(180deg)"])) { display: none !important; }
+  /* The turning flap's own edges, shaded as turn.js shades them, so a white flap reads against the white
+     page under it. StPageFlip marks the page it turns by z-index 5 and drops --simple from it. */
+  .zp::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--carbon) 16%, transparent), inset 0 0 calc(var(--p) * 0.05) color-mix(in srgb, var(--carbon) 12%, transparent); }
+  .zp:global(.--soft):not(:global(.--simple))[style*="z-index: 5"]::after { opacity: 1; }
+  .zp { position: absolute; top: 0; left: 50%; width: 50%; height: 100%; overflow: hidden; background: #fff; }
+  .zine-pf:not(:global(.stf__parent)) .zp:not(:first-child) { display: none; } /* before the script runs: the cover */
+  .zp img, .zo img { position: absolute; top: 0; left: calc(var(--x, 0) / 396 * 100%); width: calc(var(--w, 396) / 396 * 100%); height: 100%; max-width: none; }
+  .zp img { pointer-events: none; }
+
+  /* The fold-out layer. Its origin is the book's spine; every part is placed in pt from there. */
+  .zine-ov { display: none; position: absolute; top: 0; left: 50%; z-index: 2; width: 0; height: 100%; perspective: calc(var(--p) * 9); transform-style: preserve-3d; pointer-events: none; }
+  .zine-ov.on { display: block; }
+  .zo { position: absolute; top: 0; height: 100%; }
+  .zo-base { left: calc(-1 * var(--p)); width: var(--p); overflow: hidden; background: #fff; }
+  .zo-flap { left: calc(var(--fl) * var(--p) / 396); width: calc(var(--fw) * var(--p) / 396); transform-origin: 0 50%; transform-style: preserve-3d; }
+  /* Open, the flap covers page 6's edge; it hides, so no ink of it shows through the 9|10 join. */
+  .zine-ov.open .zo-base img:first-child { visibility: hidden; }
+  .zf { position: absolute; inset: 0; overflow: hidden; background: #fff; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+  .zf-b { transform: rotateY(180deg); visibility: hidden; }
+  .zf::after { content: ''; position: absolute; inset: 0; background: var(--carbon); opacity: var(--sh, 0); pointer-events: none; }
+  /* The fold-out cue, as the printed sheet shows it: the flap's outer edge is a fold, not a cut, so a
+     hairline crease runs down it and the paper darkens slightly as it rounds away. With page 7 stopping
+     short of page 11 under it, it says "this one opens" before the reader gets there. */
+  .zine-crease { position: absolute; top: 0; bottom: 0; right: calc(var(--o, 0) * var(--p) / 396); box-sizing: border-box; width: calc(var(--p) * 8 / 396); border-right: 1px solid color-mix(in srgb, var(--carbon) 22%, transparent); background: linear-gradient(to right, transparent, color-mix(in srgb, var(--carbon) 8%, transparent)); pointer-events: none; }
+  .zine-crease.l { right: auto; left: calc(var(--o, 0) * var(--p) / 396); border-right: 0; border-left: 1px solid color-mix(in srgb, var(--carbon) 22%, transparent); background: linear-gradient(to left, transparent, color-mix(in srgb, var(--carbon) 8%, transparent)); }
+  .zine-spine { position: absolute; left: 50%; top: 0; z-index: 3; width: 1px; height: 100%; background: color-mix(in srgb, var(--carbon) 18%, transparent); opacity: 0; pointer-events: none; }
+  .zine.spread:not(.mv) .zine-spine { opacity: 1; }
+
+  .zine-hint { margin-top: 12px; font-size: 0.875rem; line-height: 1.25rem; color: var(--graphite); transition: opacity var(--vt) var(--ease); }
+  .zine.opened .zine-hint { opacity: 0; }
+  .ht { display: none; }
+  @media (hover: none) and (pointer: coarse) { .hk { display: none; } .ht { display: inline; } }
+  :global(html.still) .zine-hint { transition: none; }
+
+  /* No script: the flat sheets. */
+  :global(html.js) .zine-flat { display: none; }
+  :global(html:not(.js)) :is(.zine-top, .zine-stage, .zine-hint) { display: none; }
+  .zine-flat { display: grid; gap: var(--gm, 64px); }
+  .zine-flat img { display: block; width: auto; height: auto; max-width: 100%; max-height: 80svh; background: var(--mat); }
+  .zine-flat p { margin-top: 12px; font-size: 1rem; line-height: 1.5rem; }
+</style>
+
+<script>
+  // The package's own ES module build: its default (UMD) one needs a CommonJS helper, one more request (T1).
+  import { PageFlip } from 'page-flip/dist/js/page-flip.module.js'
+  type Stop = { p: number; o: 0 | 1; l: string; fold?: 1 }
+  // A pose of what the script draws itself: the flap (0 shut, 1 open), the book's shift (pt) and scale.
+  type Pose = { f: number; x: number; s: number }
+  const html = document.documentElement
+  const fine = matchMedia('(hover: hover) and (pointer: fine)')
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const lerp = (a: number, b: number, q: number) => a + (b - a) * q
+  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+  const still = () => html.classList.contains('still')
+  // q runs to 1 on a critically damped spring of stiffness w: it never overshoots and lands soft. fn(q)
+  // draws; resolves at rest. Under html.still it is one jump.
+  const spring = (w: number, fn: (q: number) => void, q0 = 0) => new Promise<void>((done) => {
+    if (still()) { fn(1); return done() }
+    let q = q0, v = 0, t0 = -1
+    const tick = (now: number) => {
+      if (t0 >= 0) for (let dt = Math.min(0.064, (now - t0) / 1000); dt > 1e-6; dt -= 1 / 240) { const h = Math.min(dt, 1 / 240); v += (w * w * (1 - q) - 2 * w * v) * h; q += v * h }
+      t0 = now
+      if (Math.abs(1 - q) < 1e-3 && Math.abs(v) < 0.02) { fn(1); return done() }
+      fn(clamp(q, 0, 1)); requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  const TURN = 700 // ms, one page turn
+
+  for (const z of document.querySelectorAll<HTMLElement>('[data-zine]')) {
+    const list: Stop[] = JSON.parse(z.dataset.stops!)
+    const FO: { p: number; bw: number; fw: number } = JSON.parse(z.dataset.fold!)
+    const stage = z.querySelector<HTMLElement>('.zine-stage')!
+    const book = z.querySelector<HTMLElement>('.zine-book')!
+    const root = z.querySelector<HTMLElement>('.zine-pf')!
+    const items = [...root.querySelectorAll<HTMLElement>('.zp')]
+    const ov = z.querySelector<HTMLElement>('.zine-ov')!
+    const flap = ov.querySelector<HTMLElement>('.zo-flap')!
+    const ff = [...flap.querySelectorAll<HTMLElement>('.zf')]
+    const base = ov.querySelector<HTMLElement>('.zo-base')!
+    const fold = z.querySelector<HTMLButtonElement>('.zine-fold')!
+    const [prev, next] = [...z.querySelectorAll<HTMLButtonElement>('[data-go]')]
+    const iEl = z.querySelector('.zine-i')!, tEl = z.querySelector('.zine-t')!, lEl = z.querySelector('.zine-l')!
+    const last = items.length - 1
+    let k = 0, busy = false, state = 'read'
+    const pw = () => book.offsetWidth / 2 // a 396 pt page in px
+
+    const pf = new PageFlip(root, {
+      width: pw(), height: (pw() * 612) / 396, size: 'fixed', autoSize: false, showCover: true, usePortrait: false,
+      flippingTime: TURN, maxShadowOpacity: 0.5, useMouseEvents: false,
+    })
+    pf.loadFromHTML(items)
+    // ponytail: drawn through StPageFlip 2.0.7's fold(), stopMove() and finishAnimation(); recheck on upgrade.
+    const fc = pf.getFlipController()
+
+    // The flap swings on its hinge toward the reader; the side facing out shows (set by angle, not
+    // backface-visibility, which WebKit's screenshots ignore), shaded as it stands on edge.
+    let fa = 0
+    const setFlap = (f: number) => {
+      fa = f
+      ov.classList.toggle('open', f >= 0.5)
+      flap.style.transform = `rotateY(${-180 * f}deg)`
+      flap.style.setProperty('--sh', String(0.14 * Math.abs(Math.sin(Math.PI * f))))
+      ff[0].style.visibility = f < 0.5 ? 'visible' : 'hidden'
+      ff[1].style.visibility = f < 0.5 ? 'hidden' : 'visible'
+    }
+    // Where each stop puts the book. The cover and back sit alone, slid half a page to the centre; the
+    // open fold-out is three pages wide and scales to fit inside the stage's side padding.
+    const x0 = (p: number) => (p === 0 ? -198 : p === last ? 198 : 0)
+    const pose = (s: Stop): Pose => {
+      if (!s.o) return { f: 0, x: x0(s.p), s: 1 }
+      const room = stage.clientWidth - 2 * parseFloat(getComputedStyle(stage).paddingLeft)
+      const span = FO.bw + FO.fw + 396, c = Math.min(1, room / ((span * pw()) / 396))
+      return { f: 1, x: ((FO.bw + FO.fw - 396) / 2) * c, s: c }
+    }
+    const draw = (a: Pose, b: Pose, q: number) => {
+      setFlap(lerp(a.f, b.f, q))
+      stage.style.setProperty('--xp', String(lerp(a.x, b.x, q)))
+      book.style.setProperty('--s', String(lerp(a.s, b.s, q)))
+    }
+    const ovOn = (on: boolean) => { ov.classList.toggle('on', on); z.classList.toggle('ov', on) }
+    // The layer shows at the fold-out's stops, open and shut, where it takes the press that unfolds it
+    // and the hover that lifts it. It hides the moment StPageFlip moves a page.
+    const needOv = (s: Stop) => s.o > 0 || s.p === FO.p
+    const atFold = () => list[k].p === FO.p && !list[k].o
+
+    // Faces load around the page in view: the spreads either side, and the fold-out's own faces near it.
+    const reveal = (im: HTMLImageElement) => { im.srcset = im.dataset.srcset!; im.src = im.dataset.src!; im.removeAttribute('data-src') }
+    const load = (p: number) => {
+      for (let i = p - 2; i <= p + 3; i++) items[i]?.querySelectorAll<HTMLImageElement>('img[data-src]').forEach(reveal)
+      if (Math.abs(p - FO.p) <= 2) ov.querySelectorAll<HTMLImageElement>('img[data-src]').forEach(reveal)
+    }
+    // Screen readers hear the faces in view only.
+    const expose = (s: Stop) => {
+      const vis = s.o ? [s.p + 1] : s.p === 0 || s.p === last ? [s.p] : [s.p, s.p + 1]
+      items.forEach((it, i) => it.setAttribute('aria-hidden', String(!vis.includes(i))))
+      ff[1].setAttribute('aria-hidden', String(!s.o))
+      base.setAttribute('aria-hidden', String(!s.o))
+    }
+    const show = () => {
+      const s = list[k]
+      shut = false
+      iEl.textContent = pad(k + 1); tEl.textContent = pad(list.length); lEl.textContent = s.l
+      prev.setAttribute('aria-disabled', String(k === 0)); next.setAttribute('aria-disabled', String(k === list.length - 1))
+      fold.classList.toggle('off', !s.fold)
+      if (!s.fold && document.activeElement === fold) stage.focus({ preventScroll: true }) // a hidden button would drop focus to <body>, and the keys with it
+      fold.setAttribute('aria-pressed', String(!!s.o)); fold.firstElementChild!.textContent = s.o ? 'Fold' : 'Unfold'
+      z.classList.toggle('spread', s.p > 0 && s.p < last)
+      if (k > 0) z.classList.add('opened')
+      z.classList.toggle('eL', s.p < last / 2); z.classList.toggle('eR', s.p >= last / 2)
+      expose(s); load(s.p)
+    }
+    const settle = () => {
+      const s = list[k], b = pose(s)
+      peekRun++; peekTo = 0
+      ovOn(needOv(s)); draw(b, b, 1)
+    }
+    const jump = (to: number) => {
+      dropFold()
+      k = to
+      if (pf.getCurrentPageIndex() !== list[k].p) pf.turnToPage(list[k].p)
+      settle(); show()
+    }
+
+    // One turn by StPageFlip, from the bottom corner, the book sliding with it when the cover or back
+    // comes or goes. Resolves when the page lands (StPageFlip back to 'read').
+    let landed: null | (() => void) = null, from: 'top' | 'bottom' = 'bottom'
+    const turn = (to: Stop, pace: number) => new Promise<void>((done) => {
+      const fwd = to.p > pf.getCurrentPageIndex()
+      if (still()) { pf.turnToPage(to.p); return done() }
+      pf.getSettings().flippingTime = TURN * pace
+      landed = done
+      if (fwd) pf.flipNext(from); else pf.flipPrev(from)
+      from = 'bottom'
+      if (pf.getState() !== 'flipping') { landed = null; pf.turnToPage(to.p); done() } // refused: land it anyway
+    })
+    const slide = (a: number, b: number, pace: number) => (a === b ? Promise.resolve() : spring(9 / pace, (q) => stage.style.setProperty('--xp', String(lerp(a, b, q)))))
+    const swing = (a: Pose, b: Pose, pace: number) => { ovOn(true); return spring(14 / pace, (q) => draw(a, b, q), clamp(a.f === b.f ? 0 : (fa - a.f) / (b.f - a.f), 0, 0.9)) }
+
+    // One move between neighbouring stops.
+    const run = async (a: Stop, b: Stop, pace: number) => {
+      if (a.p === b.p) return swing(pose(a), pose(b), pace)
+      if (a.o) await swing(pose(a), pose({ ...a, o: 0 }), pace * 0.75) // the flap shuts before the leaf turns
+      ovOn(false)
+      await Promise.all([turn(b, pace), slide(x0(a.p), x0(b.p), pace)])
+      if (b.o) await swing(pose({ ...b, o: 0 }), pose(b), pace * 0.75)
+    }
+    // Presses made during a move wait in a queue (+ forward, - back) and play at twice the speed. Home or
+    // End during a move waits too (pend), then jumps, and arrows pressed after it count from there.
+    let queue = 0, pend = -1, refit = false, shut = false
+    const go = async (to: number, pace = 1) => {
+      if (busy) { if (Math.abs(to - k) === 1) queue += to - k; return } // bounds apply when it plays
+      if (!g) dropFold() // a hover peel gives way to the key or press
+      if (state === 'flipping' || state === 'user_fold' || to < 0 || to >= list.length || to === k) return
+      const a = list[k], b = list[to]
+      if (Math.abs(to - k) > 1 && a.p !== b.p) return jump(to)
+      busy = true
+      k = to; show()
+      await run(a, b, pace)
+      land()
+    }
+    const land = () => {
+      busy = false
+      if (refit) { refit = false; queue = 0; pend = -1; return fit() } // the window changed during the turn
+      settle()
+      if (pend >= 0) { if (pend !== k) jump(pend); pend = -1 }
+      queue = Math.max(-k, Math.min(list.length - 1 - k, queue))
+      if (queue) { const d = Math.sign(queue); queue -= d; go(k + d, 0.5) }
+    }
+    const toggle = () => {
+      const s = list[k]
+      if (s.fold) go(list.findIndex((x) => x.p === s.p && !x.o !== !s.o))
+    }
+    const stopOf = (page: number) => {
+      const p = page === 0 || page === last || page % 2 ? page : page - 1
+      return list.findIndex((s) => s.p === p && !s.o)
+    }
+
+    // While paper moves the fold-out layer and the spine step aside. A hover peel keeps the spine.
+    const mark = () => {
+      const held = state === 'user_fold' && (busy || !!g?.moved)
+      z.classList.toggle('mv', state === 'flipping' || held)
+    }
+    pf.on('changeState', (e) => {
+      state = e.data as string
+      mark()
+      if (state !== 'read' && !busy) ovOn(false) // a corner fold on page 8 shows under it
+      if (state !== 'read') return
+      if (landed) { const r = landed; landed = null; return r() }
+      if (!busy) settle()
+    })
+
+    // Safari does not focus a clicked button, so focus would fall out of the zine and the keys with it.
+    const keep = () => { if (!z.contains(document.activeElement)) { stage.dataset.pt = ''; stage.focus({ preventScroll: true }) } }
+    stage.addEventListener('blur', () => delete stage.dataset.pt)
+    // Firefox leaves a tabbed-to stage below the fold: bring all of it, and its ring, into view.
+    stage.addEventListener('focus', () => { if (!stage.dataset.pt && stage.matches(':focus-visible')) stage.scrollIntoView({ block: 'nearest' }) })
+    prev.addEventListener('click', () => { keep(); go(k - 1) })
+    next.addEventListener('click', () => { keep(); go(k + 1) })
+    fold.addEventListener('click', () => { keep(); toggle() })
+    // Keys work wherever focus is inside the zine; Enter and Space toggle the fold from the stage only,
+    // so they still press a focused button.
+    z.addEventListener('keydown', (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return
+      delete stage.dataset.pt
+      const to = ({ ArrowLeft: k - 1, ArrowRight: k + 1, Home: 0, End: list.length - 1 } as Record<string, number>)[e.key]
+      if (to !== undefined) { e.preventDefault(); if (e.key === 'Home' || e.key === 'End') { queue = 0; if (busy) pend = to; else if (to !== k) jump(to) } else go(to) }
+      else if (e.target === stage && (e.key === 'Enter' || e.key === ' ') && list[k].fold) { e.preventDefault(); toggle() }
+    })
+
+    // Every gesture starts here; StPageFlip only draws the fold it is handed. A fold's x is in its page
+    // space: the free edge at the page width, the spine at 0, fully turned at minus the page width. Its
+    // y runs from the grabbed corner.
+    type Fold = { d: 1 | -1; bot: boolean }
+    type Press = { id: number; x: number; y: number; mouse: boolean; corner: boolean; left: boolean; bot: boolean; moved: boolean; own: boolean; d: 1 | -1; x0: number; y0: number } // own: this gesture holds the fold
+    let fo: Fold | null = null, g: Press | null = null, fx = 0, fy = 0
+    let pe = 0, pq = 0, pgoal = 0, hv: PointerEvent | null = null // the hover peel: run, size 0 to 1, target
+    const foldAt = (x: number, y: number) => {
+      const r = pf.getBoundsRect()
+      fx = x; fy = y
+      fc.fold({ x: r.left + r.width / 2 + fo!.d * x, y: r.top + (fo!.bot ? r.height - y : y) })
+    }
+    const edge = () => pf.getBoundsRect().pageWidth
+    // StPageFlip may draw a turn only to a plain neighbouring page. The fold-out's panels are the script's,
+    // so a move into them walks the stops. A corner may still turn the shut leaf whole.
+    const foldable = (d: number, corner: boolean) => {
+      const b = list[k + d]
+      return !busy && !still() && !list[k].o && !!b && (!b.o || corner)
+    }
+    // Puts a fold away at once, parked past the spine's turning side so StPageFlip cannot turn it.
+    const dropFold = () => {
+      if (!fo) return
+      pe++; pq = pgoal = 0
+      foldAt(pf.getBoundsRect().pageWidth - 1, 1)
+      fc.stopMove(); pf.getRender().finishAnimation()
+      fo = null; g = null
+    }
+    // A fold let go: on to the next page, or back flat. Direction was fixed when the gesture began.
+    const release = async (turned: boolean) => {
+      const a = list[k], d = fo!.d, x = fx, y = fy, W = pf.getBoundsRect().pageWidth
+      pe++; pq = pgoal = 0; busy = true; mark()
+      if (turned) { k = stopOf(clamp(pf.getCurrentPageIndex() + d * 2, 0, last)); show() }
+      const to = turned ? -W : W - 1
+      await Promise.all([spring(13, (q) => foldAt(lerp(x, to, q), lerp(y, 1, q))), slide(x0(a.p), x0(list[k].p), 1)])
+      await new Promise<void>((r) => { landed = r; fc.stopMove() })
+      fo = null
+      land()
+    }
+
+    const blk = root.querySelector<HTMLElement>('.stf__block')!
+    const zoomed = () => (visualViewport?.scale ?? 1) > 1.01
+    visualViewport?.addEventListener('resize', () => z.classList.toggle('zoomed', zoomed()))
+    const where = (e: PointerEvent) => {
+      const r = blk.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top
+      const c = Math.hypot(pf.getBoundsRect().pageWidth, pf.getBoundsRect().height) / 5 // StPageFlip's corner reach
+      return { on: x > 0 && y > 0 && x < r.width && y < r.height, left: x < r.width / 2, bot: y >= r.height / 2, corner: (x < c || x > r.width - c) && (y < c || y > r.height - c) }
+    }
+    // A press that never moved. Right of centre turns forward, left of it back; on the shut fold-out it
+    // unfolds. The bare mat beside the cover and back does nothing.
+    const tap = (e: PointerEvent) => {
+      const w = where(e), bare = !w.on || (k === 0 ? w.left : k === list.length - 1 ? !w.left : false)
+      if (bare && !busy && !list[k].o) return
+      from = w.bot ? 'bottom' : 'top'
+      if (atFold() && !(w.left && shut)) { from = 'bottom'; return toggle() } // once folded by a press, the next press back moves on
+      if (k === 0) return go(1)
+      if (k === list.length - 1) return go(k - 1)
+      const r = stage.getBoundingClientRect()
+      const open = !!list[k].o
+      go(k + (e.clientX < r.left + r.width / 2 ? -1 : 1))
+      shut = open && atFold()
+    }
+    stage.addEventListener('pointerdown', (e) => {
+      stage.dataset.pt = ''; keep()
+      if (!e.isPrimary) { if (g?.own) release(false); g = null; return } // a second finger: the browser's pinch
+      if (e.button !== 0 || g || (e.pointerType === 'touch' && zoomed())) return
+      if (fo && !busy && !pgoal) dropFold() // a peel on its way down does not decide this press
+      g = { id: e.pointerId, x: e.clientX, y: e.clientY, mouse: e.pointerType === 'mouse', ...where(e), moved: false, own: false, d: 1, x0: fx, y0: fy }
+      if (fo && !busy) { pe++; g.d = fo.d; g.own = true } // a press on the peel takes it over where it stands
+      stage.setPointerCapture(e.pointerId)
+    })
+    stage.addEventListener('pointermove', (e) => {
+      if (!g) { if (e.pointerType === 'mouse') hover(e); return }
+      if (e.pointerId !== g.id) return
+      const dx = e.clientX - g.x, dy = e.clientY - g.y
+      if (!g.moved) {
+        if (Math.hypot(dx, dy) < (g.mouse ? 4 : 10)) return
+        if (!g.own && !(g.mouse && g.corner) && Math.abs(dy) > Math.abs(dx)) { g = null; return } // mostly vertical: the browser's scroll
+        g.moved = true
+        if (!g.own) {
+          g.d = g.mouse && g.corner ? (g.left ? -1 : 1) : dx < 0 ? 1 : -1
+          if (foldable(g.d, g.corner)) { fo = { d: g.d, bot: g.bot }; g.own = true; g.x0 = edge(); g.y0 = 1 }
+        }
+        mark()
+      }
+      if (g.own) foldAt(g.x0 + g.d * dx, g.y0 + (fo!.bot ? -dy : dy))
+    })
+    stage.addEventListener('pointerup', (e) => {
+      if (!g || e.pointerId !== g.id) return
+      const h = g, dx = e.clientX - h.x, dy = e.clientY - h.y
+      g = null
+      if (h.own) {
+        // A cover has no page beside it to cross, so it turns a little over halfway.
+        const at = (k === 0 || k === list.length - 1 ? 0.55 : 0) * pf.getBoundsRect().pageWidth
+        return void release(!h.moved || (h.mouse ? fx <= at : h.d * dx <= -40)) // a finger's swipe commits at 40 px
+      }
+      if (!h.moved) return tap(e)
+      if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) go(k + (dx < 0 ? 1 : -1))
+    })
+    stage.addEventListener('pointercancel', (e) => {
+      if (g?.id !== e.pointerId) return
+      const own = g.own
+      g = null
+      if (own) release(false)
+    })
+    stage.addEventListener('dragstart', (e) => e.preventDefault()) // a dragged image would cancel the pointer
+
+    // Hover, mouse only. A corner peels to a fixed 50 px from any approach; the script drives it because
+    // StPageFlip's own hover animation can end a frame short. On the shut fold-out the left page lifts
+    // the flap, and the lifted flap comes down before a corner peel takes over.
+    const peel = (to: number) => {
+      if (to === pgoal) return
+      pgoal = to
+      const f = fo!, me = ++pe, a = pq
+      spring(to ? 30 : 34, (q) => { if (me === pe) { pq = lerp(a, to, q); const c = Math.max(1, 50 * pq); foldAt(edge() - c, c) } })
+        .then(() => { if (me === pe && !to) { dropFold(); if (hv) hover(hv) } })
+    }
+    let peekRun = 0, peekTo = 0
+    const peek = (want: number) => {
+      if (want === peekTo || still()) return
+      const a = fa, me = ++peekRun; peekTo = want
+      spring(want ? 22 : 34, (q) => { if (me === peekRun && !busy) setFlap(lerp(a, want, q)) })
+        .then(() => { if (me === peekRun && hv) hover(hv) })
+    }
+    const hover = (e: PointerEvent) => {
+      hv = e
+      if (busy || state === 'flipping' || still() || list[k].o) return
+      const w = where(e), d = w.left ? -1 : 1, want = w.on && w.corner && foldable(d, true)
+      if (fo) return peel(want && fo.d === d && fo.bot === w.bot ? 1 : 0)
+      if (!want) return peek(fine.matches && atFold() && w.on && w.left ? 14 / 180 : 0)
+      if (fa > 0) return peek(0)
+      fo = { d: d as 1 | -1, bot: w.bot }
+      foldAt(edge() - 1, 1); peel(1)
+    }
+    stage.addEventListener('pointerleave', () => {
+      hv = null
+      if (g) return
+      if (fo) peel(0); else if (!busy && !list[k].o) peek(0)
+    })
+
+    // The page size follows the column. StPageFlip reads its width and height live, so a resize hands
+    // it the new ones; crossing 600 px swaps the list and lands on the stop showing the same page.
+    let ow = 0
+    const fit = () => {
+      if (busy) { refit = true; return }
+      dropFold()
+      const S = pf.getSettings(), w = pw()
+      if (S.width !== w) { S.width = w; S.height = (w * 612) / 396 }
+      pf.update()
+      jump(k)
+    }
+    // Width only, a frame later: acting inside the callback made WebKit log a ResizeObserver loop.
+    new ResizeObserver(([e]) => {
+      const w = Math.round(e.contentRect.width)
+      if (w !== ow) { ow = w; requestAnimationFrame(fit) }
+    }).observe(stage)
+    jump(0)
+  }
+</script>

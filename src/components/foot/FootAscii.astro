@@ -1,0 +1,285 @@
+---
+// The footer (chosen 11 November): the TAKD mark drawn in its own source. At build time sharp rasterizes the
+// real SVG to a grid of cells; a cell the mark covers takes the next character of the mark's path
+// data, a cell on its edge takes the stroke that follows the edge (| / - \). Three grids, one per
+// width, so the art never scrolls sideways. The code stands still until the pointer moves over it
+// (Thomas, 28 November: it ran on its own and at times would not settle). The pointer is his loupe:
+// inside it the characters give way to the true vector mark with its anchor points, and the cells it
+// passes scramble and settle; a click sends a ring across. Under reduced motion the art stands still.
+// Behind the mark, a flowing gradient in Charlotte's colours of the hour and weather (Flow.astro); in
+// the text column, "Charlotte now" (Now.astro): Charlotte's time over the sun map.
+import { LEGAL, MAILTO, PAGES, SOCIAL } from '../../data/site'
+import Arrow from '../Arrow.astro'
+import Flow from './Flow.astro'
+import Now from './Now.astro'
+import { grids, m, ADV, AR, AR2 } from './art'
+
+// map={false} drops the time and the map (/contact, which shows the map large).
+const { scripture = true, map = true } = Astro.props as { scripture?: boolean; map?: boolean }
+---
+<footer class:list={['foot fa', { 'fa-full': map }]}>
+  <Flow />
+  <div class="w fa-grid">
+    <div class="fa-art" aria-hidden="true" style={`--ar:${AR};--ar2:${AR2}`}>
+      {grids.map((g, i) => (
+        <div class={`fa-g fa-g${i}`} data-rows={g.rows} style={`--c:${g.cols};aspect-ratio:${+(g.cols * ADV).toFixed(3)}/${g.rows}`}>
+          <pre class="fa-f" /><pre class="fa-m" data-box={g.box} /><pre class="fa-o"></pre>
+          {g.up && <><pre class="fa-f fa-xt" /><pre class="fa-f fa-xb" /></>}
+        </div>
+      ))}
+      <svg class="fa-vec" viewBox={grids[0].box} preserveAspectRatio="none">{m.paths.map((d) => <path class="ink" d={d} />)}<path class="anchors" d={m.anchors} /></svg>
+      <i class="fa-ring"></i><i class="fa-lens"></i>
+    </div>
+
+    <div class="fa-text">
+      <p class="fa-sign"><span class="fa-n"><a class="fa-home" href="/">Thomas Kramer<span class="point" aria-hidden="true"></span></a></span><span class="fa-r">Brand and product designer. I build what I design.</span></p>
+      <div class="fa-cols">
+        <nav aria-labelledby="fa-explore"><p class="label" id="fa-explore">Explore</p><ul class="list">{PAGES.map(([n, h]) => <li><a href={h}>{n}</a></li>)}</ul></nav>
+        <nav aria-labelledby="fa-connect"><p class="label" id="fa-connect">Connect</p><ul class="list"><li><a href="/contact">Contact</a></li><li><a href={MAILTO}>Email<Arrow /><span class="sr"> Thomas (opens your mail app)</span></a></li>{SOCIAL.map(([n, h]) => <li><a href={h} target="_blank" rel="me noopener">{n}<Arrow out /><span class="sr"> (opens in a new tab)</span></a></li>)}</ul></nav>
+      </div>
+      {map && <div class="fa-sun"><Now /></div>}
+      <div class="fa-base">
+        {scripture && <p class="verse"><span class="fa-v1">Inspired by the original Creator.</span> <span class="fa-q">“In the beginning, God created the heavens and the&nbsp;earth.”</span> <span class="fa-cite">Genesis&nbsp;1:1&nbsp;ESV</span></p>}
+        {/* Each point rides with the words before it, so a wrap ends a line on "·" and never starts one with it (QA, 4 December). */}
+        <p class="copyright">© 2026 Thomas Kramer{LEGAL.map(([n, h]) => <><span class="fa-sep" aria-hidden="true">&nbsp;·</span> <a class="legal nw" href={h}>{n}</a></>)}</p>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<style>
+  @property --fa-r { syntax: '<length>'; inherits: true; initial-value: 0px; }
+  .foot.fa {
+    --ink: var(--field); --dim: #B3B1AC; /* 8.8:1 on carbon */
+    position: relative; isolation: isolate; box-sizing: border-box; display: flex; flex-direction: column; padding-block: 96px 32px; background: var(--carbon); color: var(--ink);
+  }
+  .foot.fa-full { min-height: 100svh; } /* /contact keeps a compact footer: its sky and map are the page above */
+  .fa :focus-visible { outline-color: var(--ink); }
+  /* One screen tall (Thomas, 22 November). The words run down the left: the name and links at the
+     top, the clock and legal line at the foot. The mark stands large on the gradient at the right,
+     no taller than the screen leaves room for (--ar is its height over its width). */
+  .fa-grid { position: relative; z-index: 1; flex: 1; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); column-gap: var(--g); }
+  .fa-text { grid-column: 1 / 12; grid-row: 1; display: flex; flex-direction: column; gap: 24px; }
+  .fa-sun { margin-top: auto; --fa-flex: 1; } /* --fa-flex: the part whose margin takes the column's spare height (the script) */
+  .fa-base .copyright { margin-top: 8px; }
+  .fa-art { grid-column: 12 / -1; grid-row: 1; align-self: center; justify-self: end; width: min(100%, (100svh - 176px - var(--fa-under, 0px)) / var(--ar)); /* as tall as the art, so the lens's vector lies on the type */ position: relative; container-type: inline-size; overflow: clip; --R: 8cqw; }
+  @media (min-width: 1200px) { .fa-text { grid-column: 1 / 10; } .fa-art { grid-column: 10 / -1; } }
+  /* /contact: no clock, so the legal line takes the foot and the mark takes its whole column. */
+  .foot.fa:not(.fa-full) .fa-base { margin-top: auto; --fa-flex: 1; }
+  @media (min-width: 900px) {
+    .foot.fa:not(.fa-full) { padding-top: 72px; }
+    .foot.fa:not(.fa-full) .fa-text { grid-column: 1 / 10; }
+    .foot.fa:not(.fa-full) .fa-art { grid-column: 10 / -1; align-self: start; width: 100%; }
+  }
+  @media (min-width: 1200px) {
+    .foot.fa:not(.fa-full) .fa-text { grid-column: 1 / 8; }
+    .foot.fa:not(.fa-full) .fa-art { grid-column: 8 / -1; }
+  }
+  /* The words stand exactly as tall as the mark's grid (Thomas, 28 November): the name's capitals start
+     on its top row and the legal line on its bottom one. The words stretch to the mark's row; where the
+     mark is too short for them (900 to about 1199 px wide), the art shows ground rows past the grid until
+     it is as tall as they are (4 December; the script). The map shows only where the mark leaves it
+     room (1760 px wide and 940 tall); elsewhere the time stays. */
+  @media (min-width: 900px) {
+    .foot.fa-full .fa-grid { align-content: center; }
+    .foot.fa-full .fa-text { gap: 0; }
+    .foot.fa-full .fa-n { text-box: trim-start cap alphabetic; margin-top: calc(var(--fa-row, 0px) / 2); } /* capitals on the top row of crosses, not the box's edge */
+    .foot.fa-full .fa-r { margin-top: 12px; max-width: none; }
+    .foot.fa-full .fa-cols { margin-top: 40px; }
+    .foot.fa-full .fa-cols .list { margin-top: 8px; }
+    .foot.fa-full .fa-sun { padding-top: 32px; }
+    .foot.fa-full .fa-base { margin-top: 24px; }
+    .foot.fa-full .fa-base .copyright { margin-bottom: calc(var(--fa-row, 0px) / 2 - 15px); } /* the 44 px legal targets reach below the line; its baseline sits on the bottom row of crosses */
+  }
+  @media (min-width: 900px) and (max-height: 759.98px) { .foot.fa-full .fa-cols { margin-top: 24px; } .foot.fa-full .fa-sun { padding-top: 24px; } }
+  /* The verse in three lines wherever the words' column is narrower than its quotation (27 rem, 429 px):
+     900 to 1289 here, 900 to 1629 on /contact, whose column is narrower (QA, 4 December). There the verse
+     and the legal line leave the column for one row under both, 40 px below: the verse at the left, the
+     legal line at the right edge under the mark, on the source's baseline. The grid keeps the row's room
+     (--fa-under: 40, the verse's three lines, the 12 px the links' targets hang below) and the mark gives
+     that height up, so the footer still fits one screen. The words beside the mark then end on the time
+     (/about) or on the lists (/contact). */
+  @media (min-width: 900px) and (max-width: 1289.98px) {
+    .foot.fa-full { --fa-under: calc(56px + 4.25rem); }
+    .foot.fa-full .fa-sun { margin-bottom: calc(var(--fa-row, 0px) / 2 - 3px); } /* the time's baseline on the bottom row, as the legal line's is past 1290 */
+  }
+  @media (min-width: 900px) and (max-width: 1629.98px) {
+    .foot.fa:not(.fa-full) { --fa-under: calc(56px + 4.25rem); }
+    /* With the verse under it, the mark gives up its height so the footer fits one screen, as HEAD's did at
+       1280 x 800 and 1440 x 900 (QA, 4 December: 80 to 199 px over); its right edge stays on the column. */
+    .foot.fa:not(.fa-full) .fa-art { justify-self: end; width: min(100%, (100svh - 104px - var(--fa-under)) / var(--ar2)); } /* --ar2: the tallest grid's ratio, so whichever shows fits */
+  }
+  @media (min-width: 900px) {
+    .foot.fa .fa-grid { padding-bottom: var(--fa-under, 0px); container-type: inline-size; } /* a container, so the row under both columns can take its width */
+    .foot.fa .fa-text { position: relative; }
+    /* Contact's name block to Explore is 40 px, as Home's (its column's own gap is 24); what height the
+       mark leaves sits under the lists, as Home's sits over the time (QA, 4 December). */
+    .foot.fa:not(.fa-full) .fa-cols { margin-top: 16px; }
+  }
+  @media (min-width: 900px) and (max-width: 1289.98px) { .foot.fa-full .fa-base { position: absolute; top: calc(100% + 40px); left: 0; width: 100cqw; margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: last baseline; gap: 8px var(--g); } .foot.fa-full .fa-base .copyright { margin: 0; } }
+  @media (min-width: 900px) and (max-width: 1629.98px) { .foot.fa:not(.fa-full) .fa-base { position: absolute; top: calc(100% + 40px); left: 0; width: 100cqw; margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: last baseline; gap: 8px var(--g); } .foot.fa:not(.fa-full) .fa-base .copyright { margin: 0; } }
+  @media (min-width: 900px) and (max-width: 1759.98px), (min-width: 900px) and (max-height: 939.98px) { .fa-sun :global(.sunclock) { display: none; } .fa-sun :global(.now-top) { margin-bottom: 0; } }
+  /* Three lines (Thomas, 4 December): the dedication, the quotation, and its source, smaller. A phone
+     may wrap the quotation; its last two words stay together. */
+  .fa-v1, .fa-q { display: block; }
+  .fa-cite { display: block; margin-top: 4px; font: 0.875rem/1.25rem var(--sans); }
+  /* So the words fit one screen: a mouse takes 32 px link rows (a finger keeps 44), and a short
+     window drops the map and keeps the time. */
+  @media (min-width: 900px) and (pointer: fine) { .fa-cols .list a { padding-block: 5px 3px; } }
+  @media (min-width: 900px) and (max-height: 839px) { .fa-sun :global(.sunclock) { display: none; } .fa-sun :global(.now-top) { margin-bottom: 0; } }
+  @media (min-width: 900px) and (max-width: 1199px) {
+    .fa-sun :global(.now) { --nw: 100%; }
+    .fa-sun :global(.sunclock) { margin-inline: 0; }
+    .fa-sun :global(.sunclock use) { shape-rendering: crispEdges; }
+  }
+
+  /* The art: three grids, one shown by the box's own width. */
+  .fa-g { display: none; position: relative; overflow: clip; }
+  .fa-f, .fa-o { position: absolute; top: 0; left: 0; }
+  /* The ground past the grid, above and below: from 900 px the art may grow past the grid by whole pairs
+     of its rows (the script sets its height), the grid in the middle, and the art's edge cuts there. */
+  .fa-xt, .fa-xb { display: none; }
+  @media (min-width: 900px) {
+    .fa-art { --fa-ext: 1; display: flex; flex-direction: column; justify-content: center; }
+    .fa-g { overflow: visible; }
+    .fa-xt, .fa-xb { display: block; }
+    .fa-f.fa-xt { top: auto; bottom: 100%; transform-origin: 0 100%; }
+    .fa-f.fa-xb { top: 100%; }
+  }
+  .fa-f { opacity: 0.32; }
+  .fa-live .fa-f { animation: fa-pulse 5s ease-in-out infinite alternate; }
+  @keyframes fa-pulse { to { opacity: 0.2; } }
+  .fa-g .fa-o { color: var(--signal); }
+  @container (min-width: 760px) { .fa-g0 { display: block; } }
+  @container (min-width: 520px) and (max-width: 759.98px) { .fa-g1 { display: block; } }
+  @container (max-width: 519.98px) { .fa-g2 { display: block; } }
+  .fa-g pre {
+    width: max-content; margin: 0; transform-origin: 0 0;
+    font: 400 calc(100cqw / (var(--c) * 0.602))/1 Menlo, ui-monospace, monospace; letter-spacing: 0;
+    color: var(--ink); user-select: none;
+  }
+  .fa-on :is(.fa-m, .fa-o) { mask-image: radial-gradient(circle var(--fa-r) at var(--x) var(--y), transparent calc(var(--fa-r) - 3px), #000 var(--fa-r)); }
+  .fa-vec, .fa-ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; }
+  .fa-vec .ink { fill: var(--ink); }
+  .fa-vec .anchors { fill: none; stroke: var(--signal); stroke-width: 5px; stroke-linecap: square; vector-effect: non-scaling-stroke; }
+  .fa-on .fa-vec { opacity: 1; mask-image: radial-gradient(circle var(--fa-r) at var(--x) var(--y), #000 calc(var(--fa-r) - 3px), transparent var(--fa-r)); }
+  .fa-on .fa-ring { opacity: 1; background: radial-gradient(circle calc(var(--fa-r) + 1px) at var(--x) var(--y), transparent calc(var(--fa-r) - 1px), var(--signal) var(--fa-r), transparent calc(var(--fa-r) + 1px)); }
+  .fa-art { transition: --fa-r 420ms var(--ease); }
+  .fa-art.fa-on { --fa-r: var(--R); }
+  /* On a touch screen the loupe rests on the mark and a finger drags it (Part 17, Thomas: "be able to click and drag
+     the overlay circle"). Only the circle takes the finger (touch-action: none); the rest of the art scrolls the page. */
+  .fa-lens { display: none; position: absolute; top: 0; left: 0; width: calc(2 * var(--fa-r)); height: calc(2 * var(--fa-r)); border-radius: 50%; translate: calc(var(--x) - var(--fa-r)) calc(var(--y) - var(--fa-r)); touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  .fa-touch .fa-lens { display: block; }
+  .fa-drag .fa-lens { cursor: grabbing; }
+
+  /* The words. */
+  .fa-sign { display: block; }
+  .fa-n { display: block; font: 400 2rem/1.125 var(--display); letter-spacing: var(--tr-endless); white-space: nowrap; } /* 36 px; a ratio, so a phone that sets the name larger grows its line too (Thomas's iPhone: the name ran over Explore and Connect) */
+  /* The name goes home (Thomas, Part 16), and looks as it did: the card names' underline only on a hover or a focus. */
+  .fa-home { text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  .fa-home:focus-visible { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+  @media (hover: hover) { .fa-home:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; } }
+  .fa-r { display: block; margin-top: 16px; max-width: 20em; font-size: 1rem; line-height: 1.5rem; color: var(--dim); text-wrap: balance; } /* two sentences: a wrap breaks between them, not before "I design." (QA, 3 December) */
+  .fa-cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--g); }
+  /* Each link's tap area runs its column's width, so a tap beside a short word (X, Work) still lands;
+     the link itself stays as wide as its word, so its underline does too. */
+  .fa-cols > * { container-type: inline-size; }
+  .fa-cols .list a { position: relative; }
+  .fa-cols .list a::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 100cqw; }
+  .fa .label, .fa .verse, .fa .copyright { color: var(--dim); }
+
+  @media (max-width: 899px) {
+    /* The top 2 px are paper on the footer itself: the canvas layer snaps to the device pixel differently
+     and left a carbon hairline above the fade on iPhones (17 November). */
+    .foot.fa { padding-block: 96px 32px; background: linear-gradient(var(--ground) 3px, var(--carbon) 3px); } /* the art starts under the paper fade (Flow.astro), not in it */
+    .fa-grid { grid-template-columns: minmax(0, 1fr); row-gap: 32px; }
+    .fa-text { display: flex; flex-direction: column; align-items: stretch; gap: 32px; }
+    .fa-art, .fa-text { grid-column: 1; grid-row: auto; }
+    .fa-art { width: auto; align-self: start; justify-self: stretch; }
+    .fa-sun { margin-top: 0; }
+  }
+  /* A tablet (Option A: 1,113 px before): the mark at the left of the first two rows, the name and
+     Charlotte's clock beside it; then the two lists, one under each; then the verse across both
+     columns, so the quotation keeps one line, and the legal line under it with the time at its end. The
+     right column is the map's 360 px (Now.astro). */
+  /* 600 to 739 takes the same layout on two equal columns (it was the phone stack with the mark at
+     full width, 1,360 to 1,528 px tall): the map fills its half and its two lines may wrap. */
+  @media (min-width: 600px) and (max-width: 899px) {
+    /* One 24 px gap from the mark's row to the lists at any height; the spare height sits above the
+       mark, under the paper fade, as on a phone (QA, 4 December: the lists hung 102 to 172 px under it). */
+    .fa-grid { grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto auto auto auto; align-content: end; row-gap: 24px; }
+    .fa-text { grid-column: 1 / -1; grid-row: 1 / span 4; display: grid; grid-template-columns: subgrid; grid-template-rows: subgrid; gap: 24px var(--g); align-items: start; }
+    .fa-art { grid-column: 1; grid-row: 1 / span 2; z-index: 1; }
+    /* These words stand on the band's colour, so their grey labels take the ink (7:1 or more). */
+    .fa-sign { grid-area: 1 / 2; --dim: var(--ink); }
+    /* The map stays beside the mark; the time drops to the end of the legal line. */
+    .fa-sun { display: contents; }
+    .fa-sun :global(.now) { display: contents; }
+    .fa-sun :global(.sunclock) { grid-area: 2 / 2; --sc-quiet: var(--ink); } /* on the band's colour */
+    .fa-sun :global(.now .now-top) { grid-area: 4 / 2; align-self: end; justify-self: end; width: auto; margin: 0 0 12px; }
+    /* The lists two links a row, so the footer fits one screen (QA, 4 December: one a row ran it 70 to
+       184 px past one); Explore under the mark, Connect under the name and the map. */
+    .fa-cols { grid-area: 3 / 1 / auto / -1; align-self: end; grid-template-columns: subgrid; margin-top: 8px; }
+    .fa-cols .list { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--g); }
+    .fa-cols .list li { container-type: inline-size; } /* a link's tap area is its own cell, not the whole list's width */
+    .fa-base { grid-area: 4 / 1 / auto / -1; display: grid; grid-template-columns: subgrid; column-gap: var(--g); align-items: end; }
+    .fa-base .copyright { margin-top: 0; margin-right: 5.5em; }
+    .fa-base .verse { grid-column: 1 / -1; }
+    .fa-base .verse + .copyright { margin: 8px 0 0; } /* under the verse, at the left; the time stays at the row's end */
+    .fa-base .copyright:first-child { grid-column: 2; } /* the 404 has no verse: the links stay beside the time */
+  }
+  /* The full footer fits one screen on a tablet, 600 x 600 to 899 x 1100 (QA, 4 December): the mark takes
+     only the height the rest leaves (the lists, the verse and legal line, the gaps and the padding: 384 px
+     and 6.75 rem), and stands on its rows' foot, so the lists start 32 px under it at every width. Under
+     760 px tall the map goes and the name takes both rows. */
+  @media (min-width: 600px) and (max-width: 899px) {
+    .foot.fa-full .fa-art { align-self: end; justify-self: start; width: min(100%, (100svh - 384px - 6.75rem) / var(--ar2)); }
+  }
+  @media (min-width: 600px) and (max-width: 899px) and (max-height: 759.98px) {
+    .foot.fa-full .fa-sun :global(.sunclock) { display: none; }
+    .foot.fa-full .fa-sign { grid-row: 1 / span 2; }
+  }
+  @media (min-width: 600px) and (max-width: 899px) {
+    .foot.fa:not(.fa-full) .fa-art { grid-column: 1 / -1; grid-row: 1; }
+    .foot.fa:not(.fa-full) .fa-sign { grid-area: 2 / 1 / auto / -1; }
+    .foot.fa:not(.fa-full) .fa-base .copyright { margin-right: 0; }
+  }
+  @media (min-width: 600px) and (max-width: 739px) {
+    .fa-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fa-sun :global(.now) { --nw: 100%; }
+    .fa-sun :global(.sunclock) { margin-inline: 0; } /* Now.astro centres a 360 px map on a narrower column; this one fits its column */
+    .fa-sun :global(.sunclock use) { shape-rendering: crispEdges; }
+  }
+  /* The narrowest tablets keep the time's label (QA, 4 December), so the 404's legal line, with no verse
+     above it, moves to the left column, where the others' sits. */
+  @media (min-width: 600px) and (max-width: 639px) { .fa-base .copyright:first-child { grid-column: 1; margin-right: 0; } }
+  /* Under 900 px the legal line can wrap, and a wrap set "·" at the head of a line (a 375 px phone, a
+     tablet's half column): the links take their own line, apart by a gap instead of the point. */
+  @media (max-width: 899px) {
+    .fa-base .copyright { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; }
+    .fa-base .copyright::after { content: ""; order: 1; flex-basis: 100%; }
+    .fa-base .copyright .fa-sep { display: none; }
+    .fa-base .copyright a { order: 2; }
+  }
+  /* Phones keep the name, the links, the verse and the legal line, with Charlotte's time at the end of
+     that line. The mark, the role line and the map go. The gradient takes all the height the words
+     leave (the footer's first row). */
+  @media (max-width: 599px) {
+    .fa-art, .fa-r { display: none; }
+    .foot.fa:not(.fa-full) .fa-art { display: block; } /* Contact keeps its logo on a phone */
+    .foot.fa { display: grid; grid-template-rows: minmax(184px, 1fr) auto; padding-block: 0 24px; }
+    .fa-grid { grid-row: 2; flex: none; margin-top: 8px; }
+    .fa-text { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0; }
+    .fa-sign, .fa-cols, .fa-base .verse { grid-column: 1 / -1; }
+    .fa-cols { margin-top: 24px; }
+    .fa-base { display: contents; }
+    .fa-base .verse { grid-row: 3; margin-top: 24px; }
+    .fa-base .copyright { grid-column: 1; grid-row: 4; margin-top: 8px; }
+    .fa-base .copyright:first-child { margin-top: 24px; } /* the 404 has no verse */
+    .fa-sun { grid-column: 2; grid-row: 4; align-self: end; margin-bottom: 12px; } /* centred on the links' 44 px row */
+    /* The two lists side by side, one link a row, as on every wider screen: two column edges, not
+       Explore's two beside Connect's three (4 December). */
+    .fa-cols .list { margin-top: 6px; }
+  }
+</style>
+

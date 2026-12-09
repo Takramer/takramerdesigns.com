@@ -1,0 +1,57 @@
+/* A study page and a website page share this layout (moved from studies/[slug].astro, 22 November). */
+.study-top { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); column-gap: var(--g); margin-top: 48px; }
+.study-top > * { grid-column: 8 / -1; }
+/* The longest name's last two words (Live Activities.) fit the column on one line at every width. */
+.study .title { font-size: round(down, min(var(--t-title), 100cqw / 6.75), 4px); text-wrap: balance; }
+.study-top .lede { margin-top: 0; max-width: var(--measure); font-size: 1.25rem; line-height: 2rem; text-wrap: pretty; }
+.study-top .lede + .lede { margin-top: 24px; } /* two lede paragraphs ran together; the same gap as the lede to .visit */
+.study .frame.film { outline-offset: -1px; } /* inside, as on the deck slides: a height-capped film's outline stood 1 px proud of its mat */
+@media (min-width: 1200px) { .study-top :is(.visit, .lede + .lede) { margin-top: 32px; } }
+/* A block with no heading runs on from the one before: no rule, its first child on the block's top. */
+.cp.cont > :first-child { margin-top: 0; }
+/* Except the lead plate under the 60-second top or the Contents capsule: it stands as far under it as on
+   a project case, where the plate keeps its own --gm inside the block's (128 px at 1440, 48 on a phone;
+   QA, 3 December). */
+:is(.case-sum, .toc) + .cp.cont > :first-child { margin-top: var(--gm); }
+/* A block's one paragraph sits on the text edge, on its heading's line. */
+.st-p p + p { margin-top: 2rem; } /* one full line */
+.cp.wide > .st-p { max-width: var(--measure); font-size: 1.25rem; line-height: 2rem; color: var(--graphite); text-wrap: pretty; } /* 20/32, as a case's chapters (Part 12: 16/24 sat under its own 20 px summary) */
+@media (min-width: 900px) { .cp.wide > .st-p { grid-column: 8 / -1; grid-row: 1; margin-top: 0; } }
+/* Films, decks and the zine all span the column, edge to edge with the rule, the captions and the facts.
+   A picture the window caps stands centred on a mat, as a deck's slide does. Its width takes the column's
+   parity, so it centres on whole pixels. 100cqw is the column (.case). */
+.study { --stage: 100%; --fit: max(320px, 100svh - 140px); } /* 140, not the site's 160: on 16:10 screens a 16:9 picture then fills the column, with no sliver of mat */
+.study .plate.pair { max-width: none; }
+.study .plate.full .shots.one { background: var(--mat); }
+.study .plate.full .shots.one .shot { width: calc(round(nearest, min(100cqw, var(--fit) * var(--ar)) - mod(100cqw, 2px), 2px) + mod(100cqw, 2px)); }
+.study .plate figcaption { text-wrap: pretty; }
+/* A bleed film runs the column's full width at 16:9, or the window's height where that is shorter, cut top
+   and bottom, so its edges are the column's (Part 11: Uber's square wall stood on a grey mat). */
+.study .plate.bleed .shots.one .shot { width: 100%; }
+.study .plate.bleed .frame { aspect-ratio: auto !important; height: min(var(--fit), 100cqw * 9 / 16); }
+/* The foot: the study before and after as one matched pair, a label over each name, each name on a
+   standing rule that thickens on a hover. Two columns, the second set to the right, from 600 up. */
+.study-foot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; margin-top: var(--gl); padding-top: 16px; border-top: 1px solid var(--carbon); }
+/* Each link hugs its words; 4 px above and below (the lines' leading adds about 3) and 8 at the sides,
+   taken back by the margin, so the focus ring sits about 10 px from the words all round. */
+.sf { display: grid; gap: 4px; justify-self: start; justify-items: start; align-content: start; padding: 4px 8px; margin: -4px -8px; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.sf-next { justify-self: end; justify-items: end; text-align: end; }
+.sf-next:only-child { grid-column: -2; } /* Next alone keeps the right column; -2 is the one column on a phone */
+/* A phone stacks the pair on the left edge, so neither name wraps and nothing staggers. */
+@media (max-width: 599px) { .study-foot { grid-template-columns: minmax(0, 1fr); gap: 16px; } .sf-next { justify-self: start; justify-items: start; text-align: start; } }
+.sf-k { font-size: 0.875rem; line-height: 1.25rem; color: var(--graphite); }
+.sf-n { display: inline-flex; align-items: center; gap: 10px; }
+.sf-t { font-size: 1rem; line-height: 1.5rem; text-wrap: balance; background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 100% 1px; transition: background-size var(--vt) var(--ease); }
+.sf:is(:hover, :focus-visible) .sf-t { background-size: 100% 2px; }
+.sf .arr { flex: none; width: 20px; height: 14px; }
+.sf:active { opacity: 0.6; }
+html.still .sf-t { transition: none; }
+@media (max-width: 899px) { .study-top { display: block; margin-top: 32px; } }
+/* A study that opens on a film shows it beside the lede, as a case shows its hero (Part 12). */
+.study .case-top { margin-top: 48px; }
+.study .about > .lede { margin-top: 24px; max-width: var(--measure); font-size: 1.25rem; line-height: 2rem; }
+/* The wall is square: the hero keeps its top row of cards whole and lets the wall run on past its foot. */
+.study .hero .frame :is(img, video) { object-position: 50% 0; }
+.hero .frame { width: var(--hero); }
+.hero .frame img { width: 100%; height: 100%; outline: 0; }
+@media (max-width: 1199px) { .hero .frame { width: 100%; } }

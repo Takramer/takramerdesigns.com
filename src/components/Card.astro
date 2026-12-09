@@ -1,0 +1,21 @@
+---
+import Arrow from './Arrow.astro'
+import FilmBtn from './FilmBtn.astro'
+import type { Pic } from '../lib/img'
+// One card for a project everywhere (Part 12, 6 December): Home's flagships and More projects, Home's
+// band and /work. The picture on a mat plate, then the name with its arrow, then the caption (the slot).
+// A screen or a film fills the plate's 3:2 window; a piece of artwork in another shape stands whole in it,
+// so nothing is cut through its type. A film's Pause can't sit inside the link, so it lies over the plate
+// in a box of the plate's size, beside the link in the li (site.js, clips(), finds it there).
+interface Props { href: string; name: string; pic: Pic; sizes: string; slug?: string; vt?: string; video?: string; eager?: boolean; cls?: string; alt?: string; ctl?: 'start' }
+const { href, name, pic, sizes, slug, vt, video, eager, cls, alt = '', ctl } = Astro.props
+const ar = pic.width / pic.height
+const whole = !video && Math.abs(ar - 1.5) > 0.02
+---
+<li class:list={[cls, video && 'clip-li', ctl && 'ctl-start']} data-optical={ctl ? 'Pause at the bottom-left: the recording has its own control at the bottom-right' : undefined}>
+  <a class="card" href={href} data-slug={slug} data-vt={vt}>
+    <span class="pl"><span class="pl-in"><span class:list={['pic', whole && (ar > 1.5 ? 'wide' : 'tall'), video && 'clip']} style={`--ar: ${ar.toFixed(4)}`}><span class="mover"><span class="counter"><img src={pic.src} srcset={pic.srcset} sizes={sizes} alt={alt} width={pic.width} height={pic.height} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding={eager ? 'sync' : 'async'} />{video && <video src={video} muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" />}</span></span></span></span></span>
+    <span class="cap"><span class="nm"><span class="n">{name}.</span><Arrow /></span><slot /></span>
+  </a>
+  {video && <span class="pz"><span class="pl-in"><FilmBtn /></span></span>}
+</li>

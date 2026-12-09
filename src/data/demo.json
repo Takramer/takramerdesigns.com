@@ -1,0 +1,26 @@
+{
+  "change": "Home: the band under At a glance runs Studies, Websites, Logos, each row with one picture per item, one link per item and one All link; Farhold shows only its tour film; Uber leads with its new widget wall. At a glance gains a Build log row with the live token count. Also merged from main: the Uber study's new wall film and re-rendered media, and the page-weight split.",
+  "date": "December 4, 2026",
+  "pages": [
+    [
+      "Home",
+      "/",
+      "Studies, websites and logos reordered; Build log row in At a glance."
+    ],
+    [
+      "About",
+      "/about",
+      "Sight: passes as a sideways strip under 600 px, scale ticks evened, Me marked at every width; Principles strip from the last round."
+    ],
+    [
+      "Uber and Uber Eats widgets",
+      "/studies/uber-widgets",
+      "Fig. 01 is the new 18 second square loop; Fig. 02, the two taps, now sits under One sentence, one price, two taps. Stills and films re-rendered."
+    ],
+    [
+      "Robinhood Live Activities",
+      "/studies/robinhood-live-activities",
+      "The gap between the two lede paragraphs, the film outline, and 64 px less space under sections with no films."
+    ]
+  ]
+}

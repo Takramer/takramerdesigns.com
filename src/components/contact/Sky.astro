@@ -1,0 +1,64 @@
+---
+// The contact page's sky (experiment, 20 November). One canvas behind the whole page and its footer, lying
+// on the page so it scrolls with it (Part 17; it was fixed, and its day and night line trailed a fast scroll): the footer's time-of-day palette (foot/palette.ts) at full strength under light text (the
+// earlier "Dark" option), coloured place by place as the sun clock's map is: every pixel takes the
+// palette for the sun's height over the spot of earth under it on the map's projection, so the day and
+// night line, with its dawn and dusk, crosses the whole page (the earlier "Terminator"). Stars come out on
+// the night side. No ripples and no pointer or touch input (Thomas, 20 November).
+// The slider scrubs the sky (it reads the sun clock's data-at / data-off), real time keeps it moving, Now
+// snaps it back. Light is held at OKLab L 0.44 or less under
+// light text. Below the last line the page runs on as open sky into the footer, which on this page is
+// the same sky, with carbon behind its words only. Reduced motion: one still frame, redrawn when the
+// slider moves. By day the sky is bright and the text goes back to dark on it. More contrast or forced colours, or no WebGL: no canvas, the normal paper page.
+// Nothing about the visitor is read or sent.
+---
+<canvas class="ksky" aria-hidden="true"></canvas>
+
+<style>
+  .ksky { position: absolute; top: 0; left: 0; z-index: -1; width: 100%; height: 100lvh; pointer-events: none; opacity: 0; transition: opacity 900ms var(--ease); } /* on the page, as tall as it (Sky.client.ts sets the height), so it scrolls with the map (Part 17) */
+  :global(html.ksky-live) .ksky { opacity: 1; }
+  @media (prefers-contrast: more), (forced-colors: active) { .ksky { display: none; } }
+  /* The sky runs on behind this page's footer. The footer drops its carbon and its own flow; the
+     shader lays carbon behind its words only (.fa-text). No extra room under the map (Thomas, 20
+     November: it left a screen of blank sky); day eases out over the section's own bottom padding. */
+  :global(html.ksky-live :is(main, .foot.fa)) { background: transparent; }
+  :global(html.ksky-live.past-mid) { background-color: var(--ksky-end, var(--carbon)); } /* past the page's end, the sky's carbon (Sky.client.ts) */
+  :global(html.ksky-live .fa-flow) { display: none; }
+  /* A phone's footer holds 136 px of top padding for that flow; with the flow gone it was blank. */
+  @media (max-width: 599px) { :global(html.ksky-live .foot.fa) { grid-template-rows: 0 auto; padding-top: 72px; } }
+
+  /* The page's tokens turn over inside main once the sky is dark. Graphite is lifted so it
+     holds 4.5:1 on the sky's brightest crest. */
+  /* By day (ksky-day: Charlotte's sun 8 degrees up or more) the sky is bright and the page keeps its
+     own dark-on-paper tokens. Tokens cross over in 500 ms while the sky eases. */
+  :global(html.ksky-live:not(.ksky-day)) { --ground: #141414; }
+  :global(html.ksky-live main) { transition: color 500ms var(--ease); }
+  :global(html.ksky-live:not(.ksky-day) main) { --carbon: #F6F6F3; --field: #141414; --graphite: #ECEAE6; --pewter: #CFCBC4; --gl-fill: rgb(255 255 255 / 0.1); --gl-fill-2: rgb(255 255 255 / 0.18); color: var(--carbon); }
+  /* The bar's glass is never dark (Thomas, 20 November). Over a dark sky it does
+     what Apple's clear glass does: the capsules stay clear with a faint white tint and the labels turn white. Menus (Work's list, the
+     phone sheet) are frosted white with dark text at every hour. */
+  :global(html.ksky-live .bar) { --ground: var(--field); }
+  /* Once the page moves the bar frosts (FootAscii), and elsewhere the frost drops the labels' halo. Here the page
+     under it is the sky's own text and map, and where the frost cannot blur them (Part 17, Thomas's iPhone: the TAKD
+     pill over the contact list) they read through the logo: the labels keep the halo of the bar's ground, as every
+     other page's clear glass does. */
+  :global(html.ksky-live.over-foot .bar) { --gl-halo: color-mix(in srgb, var(--ground) 98%, transparent); }
+  :global(html.ksky-live:not(.ksky-day):not(.over-foot) .bar) { --gl-tint: var(--gl-tint-dark); --carbon: #F6F6F3; --graphite: #ECEAE6; --gl-halo: rgb(20 20 20 / 0.98); --gl-fill: rgb(20 20 20 / 0.22); color: var(--carbon); }
+  /* The page's own buttons are the same glass (23 November: Download resume was a dark fill here). */
+  :global(html.ksky-live:not(.ksky-day) main .button) { --ground: #F6F6F3; --gl-tint: var(--gl-tint-dark); }
+  /* Reduced transparency: the night glass was still clear (a tint set here outranks the root's). It turns
+     solid and dark under the white labels, the one time the bar's glass is dark. */
+  @media (prefers-reduced-transparency: reduce) {
+    :global(html.ksky-live:not(.ksky-day):not(.over-foot) .bar), :global(html.ksky-live:not(.ksky-day) main .button) { --ground: #141414; --gl-tint: 96%; }
+  }
+  :global(html.ksky-live:not(.ksky-day) .bar .sub) { --carbon: #141414; --graphite: #504E4A; --gl-fill: rgb(20 20 20 / 0.07); color: var(--carbon); }
+  @media (max-width: 899px) {
+    :global(html.ksky-live:not(.ksky-day) .bar nav) { --carbon: #141414; --graphite: #504E4A; --gl-fill: rgb(20 20 20 / 0.07); color: var(--carbon); }
+  }
+  @media (min-width: 900px) {
+    :global(html.ksky-live:not(.ksky-day) .bar ul > li > a[aria-current]) { --carbon: #141414; --gl-halo: transparent; color: var(--carbon); } /* the white pill of every other page */
+  }
+  /* The sentence drops its paper chip over the sky (it sits over open ocean, clear of the dots). */
+  :global(html.ksky-live main .cw-say span) { background: none; text-shadow: 0 0 2px var(--field), 0 0 4px var(--field), 0 0 8px var(--field); } /* the day line can cross it: a halo in the sky's own ground keeps every letter whole */
+</style>
+

@@ -1,0 +1,92 @@
+---
+import Base from '../layouts/Base.astro'
+import Arrow from '../components/Arrow.astro'
+import Ending from '../components/Ending.astro'
+import Glance from '../components/home/Glance.astro'
+import MoreWork from '../components/home/MoreWork.astro'
+import Card from '../components/Card.astro'
+import { BY, FLAGSHIPS } from '../data/projects'
+import { STUDY } from '../data/studies'
+import { SITE, RESUME_PDF, MAILTO, EMAIL } from '../data/site'
+import { thumb } from '../lib/img'
+
+// Home (staff teardown, 3 December): the sentence, the email and the resume, the four flagships in a
+// row (a stair until Part 11), each with one proof line, then the contact block. The token panel (still on About) and the
+// facts line are gone (Thomas, after the demo): only its two links stay.
+// More projects and More work are back under the covers (Thomas, 4 December: "add back or create
+// some new home page sections"), minus At a glance; neither repeats a cover. More projects' button
+// is the one way on to Work. Every name ends in a full stop, as on the covers and /work. At a glance
+// sits between them (Thomas, 4 December).
+// A flagship is a project or, fourth, a study; each card reads the same five things from either.
+const cover = await Promise.all(FLAGSHIPS.map(async ([slug, proof]) => {
+  const p = BY[slug], s = STUDY[slug]
+  const c = p
+    ? { href: `/projects/${slug}`, name: p.name, full: p.name, hero: p.hero!, role: p.facts[0], pic: p.cover ?? p.thumb } // a card's picture, as on /work (Grace One's, Part 14)
+    : { href: `/studies/${slug}`, name: s.home!.name, full: s.name.replace(/ /g, ' '), hero: s.home!.hero, role: s.facts[0], pic: s.card?.pic ?? s.home!.pic ?? s.cover, video: s.card?.video }
+  return { slug, proof, ...c, t: await thumb(c.pic) }
+}))
+// The flagships are the largest work on Home (Part 12): two by two from 600, each half the column, one a
+// row on a phone. The picture is the plate's 3:2 window, 0.88 of the card less the inset's rounding:
+// 39.8 to 40vw from 600 (772 px from a 1920 window, where the column stops growing), 79 to 81vw on a phone.
+const COVER_SIZES = '(min-width: 1920px) 800px, (min-width: 600px) 42vw, 88vw'
+// Grace One's main thumbnail plays its hero (Part 14, Thomas), as on /work: the poster paints with the page, the film
+// loads only in view and waits under reduced motion (site.js, clips()). The Robinhood study plays its card film (Part 17).
+// ponytail: Grace One by hand; Underline and Nydex stay stills.
+const FILM: Record<string, string> = { 'grace-one-church': '/clips/grace-one-hero-card.mp4' }
+// A role breaks only between its terms, after a comma or before "and": "product design" and "site
+// design" stay whole.
+const terms = (t: string) => t.split(/(?<=,) | (?=and )/)
+// Three the cover leaves out, all brand work, since the four covers are all product (scorecard, 5 December:
+// the brand director scored Home lowest, with no brand piece in the first scrolls): the two campus
+// campaigns, then an ongoing client feed (2025 to 2026). In /work's order. Praxis is on /work.
+const MORE = ['healthy-campus-week', 'love-your-body-week', 'good-word']
+const frames = await Promise.all(MORE.map(async (s) => ({ p: BY[s], t: await thumb(BY[s].cover ?? BY[s].thumb) })))
+
+const list = {
+  '@type': 'ItemList',
+  '@id': `${SITE}/#work`,
+  name: 'Selected work',
+  numberOfItems: cover.length,
+  itemListElement: cover.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}${c.href}`, name: c.full })),
+}
+---
+<Base
+  title="Thomas Kramer, brand and product designer | TAKramer Designs"
+  description="Thomas Kramer is a brand and product designer who builds what he designs. Case studies include Grace One Church, Underline, Nydex and a Robinhood concept."
+  kind="list"
+  page="home"
+  graph={[list]}
+>
+  <section class="stage w" aria-label="Selected work">
+    <div class="cover">
+      <h1 class="role"><span class="l1">Thomas is a <em class="hl">legally blind</em> brand and product designer for ministry, finance and tech. He&nbsp;turns complex data and busy info into <em class="hl">clear, personal screens</em> for real people, then <em class="hl"><Ending text="builds them in code." /></em></span></h1>
+      <div class="facts">
+        <p class="read"><a href={MAILTO}><span>{EMAIL}</span><Arrow /><span class="sr"> (opens your mail app)</span></a></p>
+        <p><a class="button" href={RESUME_PDF} download>Download resume<Arrow down /><span class="sr"> (PDF)</span></a></p>
+      </div>
+      <ul class="row">
+        {cover.map((c, i) => (
+          <Card href={c.href} slug={c.slug} vt={`cover:${c.slug}`} name={c.name} pic={c.t} sizes={COVER_SIZES} eager={i < 2} video={FILM[c.slug] ?? ('video' in c ? c.video : undefined)}> {/* the first row of two paints with the page */}
+            {/* Under the name, in reading order: the description, then the role and the proof together, 8 px apart. The row's subgrid starts each on one line across a row of two. */}
+            <span class="c"><span>{c.hero[0]}</span> <span>{c.hero[1].replace(/^for /, 'for\u00a0')}</span></span>
+            <span class="rp"><span class="rt">{terms(c.role).map((x, i) => <>{i ? ' ' : ''}<span class="nw">{x}</span></>)}</span><span class="proof">{c.proof}</span></span>
+          </Card>
+        ))}
+      </ul>
+    </div>
+  </section>
+  <section class="more sec w" aria-labelledby="more-h">
+    <h2 id="more-h" class="work-h" data-optical="side bearing">More projects</h2>
+    <ul class="pj">
+      {frames.map(({ p, t }) => (
+        <Card href={`/projects/${p.slug}`} slug={p.slug} vt={`more:${p.slug}`} name={p.name} pic={t} sizes="(min-width: 1920px) 540px, (min-width: 1024px) 28vw, (min-width: 600px) 42vw, 88vw">
+          <span class="c">{p.line}</span><span class="rl"><span>{p.facts[0]}</span><span>{p.facts[1]}</span></span>
+        </Card>
+      ))}
+    </ul>
+  </section>
+
+  <Glance />
+
+  <MoreWork />
+</Base>

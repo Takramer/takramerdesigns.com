@@ -1,0 +1,12 @@
+node_modules
+dist/
+.astro/
+.wrangler/
+.env
+.env.*
+.dev.vars
+.DS_Store
+.claude/
+
+# Raw device captures; only the finished mockups in mock/ ship.
+src/assets/*/recapture/

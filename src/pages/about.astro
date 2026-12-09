@@ -1,0 +1,141 @@
+---
+import Base from '../layouts/Base.astro'
+import Ending from '../components/Ending.astro'
+import Acuity from '../components/Acuity.astro'
+import Arrow from '../components/Arrow.astro'
+import Record from '../components/Record.astro'
+import Usage from '../components/Usage.astro'
+import Principles from '../components/about/Principles.astro'
+import Contents from '../components/Contents.astro'
+import type { Tab } from '../data/projects'
+import { SITE, RESUME_PDF, PORTFOLIO_PDF, PORTFOLIO_MB } from '../data/site'
+import { pic } from '../lib/img'
+
+// About hero (rounds 1 to 4, 27 to 30 November, Thomas's picks): letter K. the cutout in greyscale on a
+// pewter plate, 208 square, the figure flush with its foot (on carbon the suit measured 1.03:1 and the
+// colour was the shell's only chromatic picture outside the projects). Face, name and one line travel
+// together beside the letter (sticky, no script). The line is an edit of his own words, "I'm precise and
+// deliberate by default" [AA:240]; the tie "That's where the obsession comes from." edits J's line. Both flagged.
+// portrait-2026-cutout-even.png is the cutout with the peach patch on the upper right forehead lifted to the
+// skin around it (it read as a grey blotch in greyscale); nothing else changed. Made 28 November.
+const portrait = await pic('portrait-2026-cutout-even.png', [96, 160, 208, 320, 400])
+// Reformat (4 December, Thomas: "explore the changing and reformatting of my about page"): the same words in
+// the same order, with the case pages' glass Contents capsule and its short labels (Tab in projects.ts);
+// every part opens the same way, a rule, its head on the first six columns and its text from the eighth;
+// Experience sets each entry's line beside its title from 1280; the Build log shows its totals and folds
+// its charts and month table into one disclosure.
+const PARTS: [id: string, label: Tab][] = [['ac-h', 'Sight'], ['believes-h', 'Principles'], ['rec-h', 'Experience'], ['usage-h', 'Build log']]
+const profile = { '@type': 'ProfilePage', '@id': `${SITE}/about#page`, url: `${SITE}/about`, name: 'About', mainEntity: { '@id': `${SITE}/#thomas` } }
+---
+<Base
+  title="About | Thomas Kramer"
+  description="Thomas Kramer is a legally blind brand and product designer in Charlotte, North Carolina, with a BFA from UNC Charlotte. He builds what he designs."
+  page="about"
+  image="portrait.jpg"
+  graph={[profile]}
+>
+  <div class="ab">
+  <div class="w">
+    <header class="grid about-head k-head">
+      {/* Title: Thomas's words, kept. An option only, not applied: his own line under the name, "Precise
+          by default.", as the title, which would leave the name's line to say who he is. */}
+      <h1 class="title" data-optical="side bearing"><span class="t"><Ending text="Precision Obsession" /></span></h1>
+      <div class="k-me">
+        <div class="k-plate"><img src={portrait.src} srcset={portrait.srcset} sizes="(max-width: 599px) 96px, (max-width: 899px) 160px, (max-width: 1279px) 296px, (max-width: 1919px) 320px, 426px" width="320" height="320" alt="Thomas Kramer, smiling, in a black suit, white shirt and black tie" decoding="async" /></div>
+        <div class="k-cap">
+          <p class="k-name" data-optical="side bearing">Thomas Kramer</p>
+          <p class="k-line">Precise by default.</p>
+        </div>
+      </div>
+      <div class="k-text">
+        <p class="k-say">I see life closer than most people do. I&nbsp;have to get inches from something to pull the same detail out of it that others get from across&nbsp;a&nbsp;room.</p>
+        <p class="k-p">I’m always asking questions or pulling out my phone camera to zoom in. I&nbsp;don’t like calling it a challenge, because that invites pity. It’s been a problem to solve, and I’ve been solving it every day.</p>
+        <p class="k-p">That’s where the obsession comes from. I&nbsp;design knowing that if someone like me were reviewing my work, I&nbsp;wouldn’t want them to find anything.</p>
+        <p class="k-p">I’m also blunt. I&nbsp;rely on other people to tell me what’s in front of me, so I’d rather have a clear answer than a polite one, and I&nbsp;give the same back. Tell me what’s actually wrong, not a softened version. That’s how the work gets&nbsp;better and&nbsp;how&nbsp;I&nbsp;do.</p>
+        <div class="about-tools">
+          <p class="about-cv" id="resume-h"><a class="button" href={RESUME_PDF} download>Download resume<Arrow down /><span class="sr"> (PDF)</span></a><a href={PORTFOLIO_PDF} download>Download portfolio<Arrow down /><span class="sr"> (PDF, {PORTFOLIO_MB})</span></a></p>
+          <div class="rs" hidden>
+            <label class="rs-b"><span>Reading size</span><span class="rs-in"><span class="rs-track" aria-hidden="true"><i></i></span><input type="range" min="100" max="200" step="5" value="100" /></span><output>100%</output></label>
+          </div>
+        </div>
+      </div>
+    </header>
+  </div>
+  <Contents items={PARTS} />
+  <Acuity />
+  <div class="w">
+    <Principles />
+    <div class="prose">
+      <Record />
+      <Usage />
+    </div>
+  </div>
+  </div>
+</Base>
+
+<style>
+  /* Type: Geist for every sentence he says (Thomas, 30 Nov: no serif), Endless for the title and his name. The statement and the
+     body share one measure, 44.5rem (712 px, columns 8 to 20 at 1440; about 75 characters of the body), so the
+     column keeps one right edge and the statement holds three lines. */
+  .k-head { row-gap: 48px; }
+  .k-head > .title { grid-column: 1 / 25; grid-row: 1; }
+  .k-text { grid-row: 2; }
+  .k-text > p { max-width: 44.5rem; text-wrap-style: pretty; }
+  .k-say { font: 400 2rem/2.5rem var(--sans); letter-spacing: -0.02em; text-box: trim-start cap alphabetic; }
+  .k-p { margin-top: 24px; font: 400 1.25rem/2rem var(--sans); color: var(--graphite); }
+  .k-say + .k-p { margin-top: 32px; }
+  .k-text .about-tools { margin-top: 40px; }
+  /* The capsule (Contents.astro) starts on the column's edge under the header, and stays under the bar
+     to the end of the Build log; on a phone or tablet it waits at the foot of the screen (glass.css). A
+     part's head lands clear of it, as on a case page. */
+  @media (min-width: 900px), (max-height: 500px) {
+    .ab > :global(.toc) { margin: 48px 0 0 max(var(--m), (100% - 1776px) / 2); }
+    .k-head > .k-text { padding-bottom: 0; } /* the capsule's margin is the text's foot, so the sticky face stops 48 px over it */
+  }
+  .ab :global(:is(#ac-h, #believes-h, #rec-h, #usage-h)) { scroll-margin-top: 40px; }
+
+  /* Face, name and line, one unit in the heading column. It travels beside the letter (sticky to the
+     bottom of its grid row) and starts with the plate's top on the statement's cap line. */
+  .k-me { grid-column: 1 / 7; grid-row: 2; align-self: start; position: sticky; top: 104px; padding: 0; } /* padding: .about-head > div gives the text its 48 px foot */
+  /* Pewter, 208 square, px so the reading size never scales the face. The figure sits 2 px low: the
+     cutout's last 4 source rows fade to 0.8 alpha and would show a light line on the plate's foot. */
+  .k-plate { position: relative; overflow: clip; width: 100%; aspect-ratio: 1; background: var(--pewter); } /* the full heading column: 6 of 24 at 1440 (320 px), 8 from 900 to 1279 (Thomas, 30 Nov: bigger) */
+  .k-plate img { position: absolute; left: 0; bottom: -2px; width: 100%; height: auto; filter: grayscale(1) brightness(0.9); } /* contrast + gamma blew the forehead into the hair (ui-qa, 28 Nov); a 10% dim keeps the eyes and the hair edge */
+  .k-cap { margin-top: 16px; }
+  .k-name, .k-line { margin-left: -1px; } /* data-optical: side bearing; the T and P ink sat 1 px inside the plate edge */
+  .k-name { font: 400 1.5rem/1.75rem var(--display); letter-spacing: var(--tr-endless); }
+  .k-line { margin-top: 4px; font-size: 0.875rem; line-height: 1.25rem; color: var(--graphite); }
+  /* Wipes up from its base, once; under reduced motion it is simply there. */
+  :global(.motion) .k-plate { animation: k-up 600ms var(--ease) both; }
+  @keyframes k-up { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
+
+  @media (min-width: 900px) and (max-width: 1279px) {
+    .k-me { grid-column: 1 / 9; }
+    .k-say { font-size: 1.5rem; line-height: 2.25rem; letter-spacing: 0; }
+  }
+  /* 768: the title across, then the unit and the text side by side. */
+  @media (min-width: 600px) and (max-width: 899px) {
+    .k-head { grid-template-columns: 160px minmax(0, 1fr); column-gap: 32px; row-gap: 48px; }
+    .k-head > .title { grid-column: 1 / -1 !important; }
+    .k-me { grid-column: 1 !important; }
+    .k-plate { width: 160px; height: 160px; }
+    .k-name { font-size: 1.25rem; line-height: 1.5rem; }
+    .k-cap { width: calc(100% + 8px); } /* the name needs 160.75 px: it borrows 8 px of the gap rather than break at 100% */
+    .k-text { grid-column: 2 !important; }
+    .k-say { font-size: 1.5rem; line-height: 2rem; letter-spacing: 0; }
+  }
+  /* 390: one row under the title, a 96 plate with the name's cap top on its top and the line's baseline on its foot. */
+  @media (max-width: 599px) {
+    .k-head { row-gap: 32px; }
+    .k-me { grid-row: 2; position: static; display: flex; gap: 16px; }
+    .k-plate { flex: none; width: 96px; height: 96px; }
+    .k-cap { display: flex; flex-direction: column; justify-content: space-between; margin-top: 0; }
+    .k-name { font-size: 1.25rem; line-height: 1.5rem; text-box: trim-start cap alphabetic; }
+    .k-line { text-box: trim-end cap alphabetic; }
+    .k-text { grid-row: 3; }
+    .k-say { font-size: 1.5rem; line-height: 2rem; letter-spacing: 0; }
+    .k-p { margin-top: 16px; font-size: 1rem; line-height: 1.5rem; }
+    .k-say + .k-p { margin-top: 24px; }
+    .k-text .about-tools { margin-top: 32px; }
+  }
+</style>

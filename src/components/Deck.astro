@@ -1,0 +1,276 @@
+---
+import type { DeckSlide } from '../data/studies'
+import { plate, pic } from '../lib/img'
+
+// A slide deck on the page (Studies spec 6): a stage that slides, a counter and the slide's name
+// above it, every slide as a thumb below. Native scroll does the sliding, so a swipe or a trackpad
+// needs no code; the script keeps the counter, the name and the thumbs in step and adds keys.
+// Without script the slides stand in a column, each captioned, as the old deck page did.
+interface Props {
+  slides: DeckSlide[]
+  title: string        // aria-label: "Megapack sales deck"
+  id?: string          // hash prefix, default 'slide': slide n is #<id>-<n>. Must differ when a page has two decks
+  ratio?: number       // width / height, default 16 / 9
+  eager?: boolean      // first slide loads at once: true when the deck is the page's first media
+}
+const { slides, title, id = 'slide', ratio = 16 / 9, eager = false } = Astro.props
+const two = (n: number) => String(n).padStart(2, '0')
+const [big, small] = await Promise.all([Promise.all(slides.map((s) => plate(s.src))), Promise.all(slides.map((s) => pic(s.src, [160, 320])))])
+---
+<section class="deck" data-deck={id} tabindex="-1" aria-roledescription="carousel" aria-label={title} style={`--ar: ${ratio.toFixed(4)}; --n: ${slides.length}`}>
+  <div class="deck-top">
+    {/* The name never truncates: it wraps, and every name sits hidden in the same cell, so the row is as tall as the longest and nothing below it moves. */}
+    <p class="v-count"><span class="deck-n"><span class="sr">Slide </span><span class="num deck-i">01</span><span class="v-pt" aria-hidden="true"></span><span class="sr"> of </span><span class="num">{two(slides.length)}</span></span><span class="deck-l"><span class="deck-lt" aria-live="polite">{slides[0].label}</span>{slides.map((s) => <span aria-hidden="true">{s.label}</span>)}</span></p>
+    <p class="v-nav">
+      <button type="button" class="v-press deck-fs" hidden><span>Full screen</span></button>
+      <button type="button" data-go="-1" aria-label="Previous slide" aria-disabled="true"><b class="ic prev" aria-hidden="true"><i></i><i></i><i></i></b><span>Previous</span></button>
+      <button type="button" data-go="1" aria-label="Next slide"><span>Next</span><b class="ic next" aria-hidden="true"><i></i><i></i><i></i></b></button>
+    </p>
+  </div>
+  <ol class="deck-track" tabindex="0" aria-label="Slides">
+    {slides.map((s, i) => (
+      <li id={`${id}-${i + 1}`}>
+        <img src={big[i].src} srcset={big[i].srcset} sizes="(min-width: 900px) 84vw, 100vw" alt={s.alt} width={big[i].width} height={big[i].height} loading={eager && i === 0 ? undefined : 'lazy'} decoding="async" />
+        <p class="deck-cap"><span class="num">{two(i + 1)}</span> {s.label}</p>
+      </li>
+    ))}
+  </ol>
+  <ol class="deck-strip" tabindex="-1" aria-label="All slides">
+    {slides.map((s, i) => (
+      <li><a href={`#${id}-${i + 1}`} aria-label={`Slide ${i + 1}: ${s.label}`} aria-current={i === 0 ? 'true' : undefined}><img src={small[i].src} srcset={small[i].srcset} sizes="120px" alt="" width={small[i].width} height={small[i].height} loading="lazy" decoding="async" /></a></li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  /* The deck spans the column: its counter row starts on the text edge, as a plate's caption does.
+     The stage and the thumbs (--sw) are as wide as a full plate on the same page (site.css,
+     .plate.full .shot), so every picture shares one edge; rounded to whole pixels with the column's
+     own parity, so they centre on whole pixels and the 1 px rule stays sharp. --sw resolves in the
+     children, where 100cqw is the column. */
+  .deck {
+    --sw: calc(round(nearest, min(100cqw, min(var(--fit), max(320px, 100svh - 140px)) * var(--ar)) - mod(100cqw, 2px), 2px) + mod(100cqw, 2px)); /* the 320 floor: on a phone on its side, the controls and the slide fit one window */
+    container-type: inline-size;
+  }
+  .deck:focus { outline: none; } /* focused by script only (tabindex -1), so keys reach it; never by Tab */
+  .deck-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 44px; margin: 0 max(0px, (100% - var(--stage, var(--sw))) / 2 - 6px) 12px; }
+  /* When the stage is capped by the window (wide, short screens), the row follows it: the counter sits 6 px
+     outside the stage, as at 1440 x 900 where that edge is the text edge; it never passes the text edge (QA r3).
+     A study sets --stage: 100%, so its stage and thumbs run edge to edge of the column; a slide the window
+     caps stands centred on the stage's mat. */
+  /* Text on one baseline; the square sits on the digits' middle (cap height about 0.7 em of 14 px). */
+  .deck-top .v-count { flex: 1 1 auto; align-items: baseline; padding-bottom: 2px; } /* as .v-nav button span: the counter and Full screen share a baseline */
+  .deck-n { display: inline-flex; flex: none; align-items: baseline; gap: 8px; }
+  .deck-top .v-pt { flex: none; translate: 0 -2px; }
+  /* 1.25rem lines, as the Full screen label, so the counter, the name and the button share one baseline. */
+  .deck-l { display: grid; min-width: 0; margin-left: 8px; font-size: 1rem; line-height: 1.25rem; text-wrap: pretty; }
+  .deck-l > * { grid-area: 1 / 1; }
+  .deck-l > [aria-hidden] { visibility: hidden; }
+  /* Padded as the site's capsules (glass.css .v-press); .v-nav button had set it to 0. */
+  .deck-fs { padding-inline: 20px; }
+  /* The hollow square rides in the label's own line, tied to its baseline, so it sits on the capitals'
+     middle in every engine: Geist's cap height is 0.71 em, so the middle is 0.355 em up; the 7 px
+     square's foot goes 3.5 px under that, rounded to a whole pixel to keep its edges sharp. */
+  .deck-fs::before { content: none; }
+  .deck-fs span::before { content: ''; display: inline-block; width: 7px; height: 7px; box-sizing: border-box; border: 1px solid currentColor; margin-right: 8px; vertical-align: round(nearest, 0.355em - 3.5px, 1px); }
+  .v-nav button[aria-disabled="true"] { color: var(--pewter); cursor: default; }
+  .v-nav button[aria-disabled="true"]:is(:hover, :active) { background-color: var(--gl-fill); scale: none; }
+
+  /* No script: the slides in a column, each captioned (the old deck page). */
+  .deck-track { display: grid; gap: var(--gm, 64px); box-sizing: border-box; width: var(--stage, var(--sw)); margin: 0 0 0 calc((100% - var(--stage, var(--sw))) / 2); padding: 0; list-style: none; scroll-margin-bottom: 12px; }
+  .deck-track li { aspect-ratio: auto; }
+  .deck-track img { display: block; width: 100%; height: auto; background: var(--mat); outline: 1px solid var(--carbon); outline-offset: -1px; }
+  .deck-cap { margin-top: 12px; font-size: 0.875rem; line-height: 1.25rem; color: var(--graphite); }
+  .deck-cap .num { margin-right: 4px; }
+  :global(html:not(.js)) .deck :is(.deck-top, .deck-strip) { display: none; }
+
+  /* With script: one stage, one rule round it, none per slide. The 1 px rule is a border, so the
+     focus ring can stand outside it. */
+  :global(html.js) .deck-track {
+    display: flex; gap: 0; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none;
+    overscroll-behavior-x: contain; background: var(--mat); border: 1px solid var(--carbon);
+  }
+  :global(html.js) .deck-track::-webkit-scrollbar { display: none; }
+  /* Its height in whole pixels too: the slide's ratio of the width inside the rule. */
+  :global(html.js) .deck-track { height: calc(round(nearest, (var(--sw) - 2px) / var(--ar), 1px) + 2px); }
+  :global(html.js) .deck-track li { display: flex; justify-content: center; flex: 0 0 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; scroll-margin-top: 56px; } /* the top row and its margin: html's scroll padding already clears the bar and the Contents capsule */
+  /* ponytail: cover, since a deck's ratio is its slides' ratio; the rounded height would leave a half-pixel band with contain. */
+  :global(html.js) .deck-track img { flex: none; width: calc(var(--sw) - 2px); height: 100%; object-fit: cover; background: none; outline: 0; }
+  :global(html.js) .deck-cap { display: none; }
+
+  .deck-strip { position: relative; display: flex; gap: 8px; box-sizing: border-box; width: var(--stage, var(--sw)); margin: 12px 0 0 calc((100% - var(--stage, var(--sw))) / 2); padding: 0; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; list-style: none; }
+  .deck-strip::-webkit-scrollbar { display: none; }
+  /* --tw comes from the script when the thumbs do not all fit: a width that leaves the last one half shown. */
+  .deck-strip li { flex: 1 0 var(--tw, 80px); min-width: 0; }
+  .deck-strip a { position: relative; display: block; aspect-ratio: var(--ar); outline: 1px solid color-mix(in srgb, var(--carbon) 18%, transparent); outline-offset: -1px; background: var(--mat); -webkit-tap-highlight-color: transparent; }
+  .deck-strip img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  @media (hover: hover) { .deck-strip a:hover { outline-color: var(--carbon); } }
+  /* Rings stay inside the thumb, so the row's ends sit on the stage's edges. Focus adds a light ring inside the dark one. */
+  .deck-strip a:is([aria-current="true"], :focus-visible) { outline: 2px solid var(--carbon); outline-offset: -2px; }
+  .deck-strip a:focus-visible::after { content: ""; position: absolute; inset: 2px; border: 2px solid var(--field); }
+
+  @container (max-width: 599px) {
+    /* The name takes its own row under the counter and the buttons, the column's full width. */
+    .deck-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; }
+    .deck-top .v-count { display: contents; }
+    .deck-n { grid-area: 1 / 1; padding-bottom: 2px; }
+    .deck-top .v-nav { grid-area: 1 / 2; }
+    .deck-l { grid-area: 2 / 1 / 3 / -1; margin-left: 0; line-height: 1.5rem; }
+    :global(html.js) .deck-track li { scroll-margin-top: calc(var(--top-h, 76px) + 12px); } /* the top row and its margin */
+    .deck-strip li { flex: 0 0 30%; } /* the fourth thumb is cut: there is more */
+  }
+
+  /* Full screen: the script sets --fw, the widest stage whose height leaves room for the rows above
+     and below, so the slide fills the stage with no mat beside it. */
+  /* Rows keep their natural height (max-content): an auto row let the grid squeeze the scrolling
+     strip to 8 px. --fy, also from the script, centres the rows on a whole pixel. */
+  /* A full-screen stage under 600 px (a phone on its side) stacks the top row as the narrow column does. */
+  .deck.narrow .deck-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; }
+  .deck.narrow .deck-top .v-count { display: contents; }
+  .deck.narrow .deck-n { grid-area: 1 / 1; padding-bottom: 2px; }
+  .deck.narrow .deck-top .v-nav { grid-area: 1 / 2; }
+  .deck.narrow .deck-l { grid-area: 2 / 1 / 3 / -1; margin-left: 0; line-height: 1.5rem; }
+  .deck:fullscreen { --sw: var(--fw, 100cqw); display: grid; grid-template-columns: var(--fw, 100%); grid-auto-rows: max-content; justify-content: center; align-content: start; width: 100vw; max-width: none; height: 100vh; padding: calc(16px + var(--fy, 0px)) var(--m) 16px; background: var(--field); --stage: initial; }
+  .deck:fullscreen .deck-strip { display: none; } /* full screen is the slide: every pixel of height goes to it */
+  /* A short window (400% zoom, a phone on its side): the slide's name stays for screen readers only. */
+  .deck.short:fullscreen { padding-block: calc(8px + var(--fy, 0px)) 8px; }
+  .deck.short:fullscreen { grid-template-columns: minmax(0, 1fr); } /* the controls keep the screen's width when the slide is narrower */
+  .deck.short .deck-top { margin-inline: 0; }
+  .deck.short .deck-l { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+
+<script>
+  // ponytail: the slide eases on the browser's own smooth scroll, not --ease. The site curve needs a
+  // transform track and a pointer drag instead (about 60 more lines).
+  const html = document.documentElement
+  for (const deck of document.querySelectorAll<HTMLElement>('[data-deck]')) {
+    const id = deck.dataset.deck!
+    const track = deck.querySelector<HTMLElement>('.deck-track')!
+    const strip = deck.querySelector<HTMLElement>('.deck-strip')!
+    const slides = [...track.children] as HTMLElement[]
+    const thumbs = [...strip.querySelectorAll('a')]
+    const counter = deck.querySelector('.deck-i')!
+    const label = deck.querySelector('.deck-lt')!
+    const top = deck.querySelector<HTMLElement>('.deck-top')!
+    const [prev, next] = [...deck.querySelectorAll<HTMLButtonElement>('[data-go]')]
+    const fs = deck.querySelector<HTMLButtonElement>('.deck-fs')!
+    const names = thumbs.map((a) => a.getAttribute('aria-label')!.replace(/^Slide \d+: /, ''))
+    const last = slides.length - 1
+    const smooth = (): ScrollBehavior => (html.classList.contains('still') ? 'auto' : 'smooth')
+    let cur = 0
+    let aim: number | null = null // a move under way: the slides it passes do not count
+    let aimT = 0
+    let moved = false // the hash is written after a reader's move, never on load
+
+    const show = (i: number) => {
+      cur = i
+      counter.textContent = String(i + 1).padStart(2, '0')
+      if (label.textContent !== names[i]) label.textContent = names[i] // the live region speaks on a change only
+      thumbs.forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')))
+      prev.setAttribute('aria-disabled', String(i === 0))
+      next.setAttribute('aria-disabled', String(i === last))
+      // The slides either side load before they are needed, so a press never lands on an empty mat.
+      for (const k of [i - 1, i, i + 1]) slides[k]?.querySelector('img')?.setAttribute('loading', 'eager')
+      const li = thumbs[i].parentElement!
+      if (li.offsetLeft < strip.scrollLeft || li.offsetLeft + li.offsetWidth > strip.scrollLeft + strip.clientWidth)
+        strip.scrollTo({ left: li.offsetLeft - (strip.clientWidth - li.offsetWidth) / 2, behavior: smooth() })
+      if (moved) history.replaceState(history.state, '', `#${id}-${i + 1}`)
+    }
+    const go = (i: number) => {
+      i = Math.max(0, Math.min(last, i))
+      moved = true
+      aim = i
+      clearTimeout(aimT)
+      aimT = window.setTimeout(() => (aim = null), 1500) // a long smooth scroll (1 to 11) runs about a second
+      show(i)
+      track.scrollTo({ left: i * track.clientWidth, behavior: smooth() })
+    }
+
+    const io = new IntersectionObserver((es) => {
+      for (const e of es) {
+        if (!e.isIntersecting) continue
+        const i = slides.indexOf(e.target as HTMLElement)
+        if (aim !== null && i !== aim) continue
+        aim = null
+        show(i)
+      }
+    }, { root: track, threshold: 0.6 })
+    slides.forEach((s) => io.observe(s))
+
+    // Safari does not focus a clicked button, so focus fell to <main> and the arrow keys went nowhere.
+    // A press inside the deck then focuses the deck itself: out of the Tab order, and no ring on a mouse press.
+    const hold = () => { if (!deck.contains(document.activeElement)) deck.focus({ preventScroll: true }) }
+    prev.addEventListener('click', () => { hold(); go(cur - 1) })
+    next.addEventListener('click', () => { hold(); go(cur + 1) })
+    strip.addEventListener('focusin', (e) => { const t = e.target as Element; if (t.matches(':focus-visible')) t.closest('li')!.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }) // a tabbed-to thumb comes fully into view
+    thumbs.forEach((a, k) => a.addEventListener('click', (e) => { e.preventDefault(); hold(); go(k) }))
+    for (const t of ['pointerdown', 'wheel']) track.addEventListener(t, () => (moved = true), { passive: true })
+    // Firefox leaves a tabbed-to stage below the fold: bring all of it, and its ring, into view.
+    track.addEventListener('focus', () => { if (track.matches(':focus-visible')) track.scrollIntoView({ block: 'nearest' }) })
+    deck.addEventListener('keydown', (e) => {
+      const to = { ArrowLeft: cur - 1, ArrowRight: cur + 1, Home: 0, End: last }[e.key]
+      if (to === undefined || e.altKey || e.metaKey || e.ctrlKey) return
+      e.preventDefault()
+      go(to)
+    })
+
+    // Thumbs that do not all fit take a width that cuts the last one in half, so the row says there is more.
+    const fit = () => {
+      strip.style.removeProperty('--tw')
+      const w = strip.clientWidth
+      if (w < 592 || w >= thumbs.length * 88 - 8) return
+      const k = Math.floor((w + 8) / 88)
+      strip.style.setProperty('--tw', `${((w - 8 * (k - 1)) / (k - 0.5)).toFixed(2)}px`)
+    }
+    // Full screen: the stage's width, so its height plus the rows above and below fill the screen. Twice,
+    // because the thumbs' height follows the width.
+    const fitFs = () => {
+      const on = document.fullscreenElement === deck
+      const short = on && innerHeight < 480
+      deck.classList.toggle('short', short)
+      fs.querySelector('span')!.textContent = on ? (short ? 'Exit' : 'Exit full screen') : 'Full screen'
+      if (short) fs.setAttribute('aria-label', 'Exit full screen'); else fs.removeAttribute('aria-label')
+      if (!on) { deck.style.removeProperty('--fw'); deck.style.removeProperty('--fy'); deck.classList.remove('narrow'); return }
+      const ar = parseFloat(deck.style.getPropertyValue('--ar'))
+      const cs = getComputedStyle(deck)
+      const w = deck.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+      const H = deck.clientHeight - (short ? 16 : 32)
+      const rows = () => top.offsetHeight + 12
+      // The widest stage that fits, with the column's parity, so it centres on whole pixels.
+      for (let k = 0; k < 3; k++) {
+        let fw = Math.floor(Math.min(w, (H - rows() - 2) * ar + 2))
+        if ((w - fw) % 2) fw -= 1
+        deck.style.setProperty('--fw', `${fw}px`)
+        deck.classList.toggle('narrow', fw < 600) // once narrow, the stage only shrinks, so it stays narrow
+      }
+      const used = rows() + track.offsetHeight
+      deck.style.setProperty('--fy', `${Math.max(0, Math.floor((H - used) / 2))}px`)
+    }
+    // A new width keeps the slide that was showing.
+    // In a frame, not in the callback: writes there that move layout trip Safari's loop warning.
+    new ResizeObserver(() => requestAnimationFrame(() => {
+      deck.style.setProperty('--top-h', `${top.offsetHeight}px`)
+      fit()
+      if (aim === null) track.scrollLeft = cur * track.clientWidth
+    })).observe(track)
+
+    // A deep link (#slide-3): the browser scrolls the page; the track is set here, without a move.
+    const at = () => { const m = location.hash.match(new RegExp(`^#${id}-(\\d+)$`)); return m ? Math.max(0, Math.min(last, +m[1] - 1)) : -1 }
+    if (at() >= 0) { show(at()); track.scrollLeft = at() * track.clientWidth }
+    // A new hash while on the page (a link, or the address bar) moves the deck too.
+    addEventListener('hashchange', () => { if (at() >= 0 && at() !== cur) go(at()) })
+
+    if (document.fullscreenEnabled) {
+      fs.hidden = false
+      fs.addEventListener('click', () => (document.fullscreenElement === deck ? document.exitFullscreen() : deck.requestFullscreen()))
+      document.addEventListener('fullscreenchange', () => {
+        const on = document.fullscreenElement === deck
+        fitFs()
+        // The deck takes focus, so the arrow keys work at once (Safari left focus outside the deck).
+        if (on) hold()
+        requestAnimationFrame(() => (track.scrollLeft = cur * track.clientWidth))
+      })
+      addEventListener('resize', fitFs)
+    }
+  }
+</script>

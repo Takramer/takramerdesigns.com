@@ -1,0 +1,86 @@
+---
+import { hang, head, keep, whole } from '../../lib/text'
+import Base from '../../layouts/Base.astro'
+import Ending from '../../components/Ending.astro'
+import Arrow from '../../components/Arrow.astro'
+import Frame from '../../components/Frame.astro'
+import { WEBSITES } from '../../data/websites'
+import { num, TOP } from '../../data/projects'
+import { SITE } from '../../data/site'
+import { plate } from '../../lib/img'
+import '../../styles/study.css'
+
+// A website's page: the study layout, with the live demo one press away. Its button reads Live demo, as
+// Underline's and Nydex's do (7 December).
+export function getStaticPaths() {
+  return WEBSITES.map((w) => ({ params: { slug: w.slug } }))
+}
+const w = WEBSITES.find((x) => x.slug === Astro.params.slug)!
+const KEYS = ['Role', 'Year', 'Made with', 'For']
+let fig = 0
+const blocks = await Promise.all(w.blocks.map(async (b) => ({
+  ...b,
+  rows: await Promise.all(b.rows.map((row) => Promise.all(row.map(async (shot) => ({ shot, n: ++fig, pic: await plate(shot.file) }))))),
+})))
+// The first block's first row leads the page, right under the facts; its words and any other rows follow.
+const parts = [{ ...blocks[0], h: '', p: '', rows: blocks[0].rows.slice(0, 1) }, { ...blocks[0], rows: blocks[0].rows.slice(1) }, ...blocks.slice(1)]
+const ar = (p: { width: number; height: number }) => (p.width / p.height).toFixed(4)
+const plain = (t: string) => t.replace(/ /g, ' ')
+const url = `${SITE}/websites/${w.slug}`
+const work = {
+  '@type': 'CreativeWork',
+  '@id': `${url}#work`,
+  name: w.name,
+  headline: plain(w.line),
+  description: plain(w.lede),
+  url,
+  dateCreated: w.facts[1],
+  creator: { '@id': `${SITE}/#thomas` },
+  isPartOf: { '@id': `${SITE}/#site` },
+}
+---
+<Base title={w.title} description={w.description} kind="page" page="study" image={w.file} graph={[work]}>
+  <article class="w case study site-case">
+    <header class="case-head">
+      <p class="crumb"><a class="up" href="/work"><Arrow back /><span>Work</span></a><span class="num">{num(w.slug)}</span></p>
+      <h1 class="title" data-optical="side bearing"><span class="t"><Ending text={w.name} /></span></h1>
+    </header>
+    <div class="study-top">
+      <p class="lede">{w.lede}</p>
+      <ul class="visit"><li><a class="button" href={w.demo} target="_blank" rel="noopener">Live demo<Arrow out /><span class="sr"> (opens in a new tab)</span></a></li></ul>
+    </div>
+    <dl class="case-facts">{w.facts.map((v, k) => <div><dt>{KEYS[k]}</dt><dd>{whole(v)}</dd></div>)}</dl>
+    {/* The 60-second top, as a study's (Thomas, 4 December). */}
+    {w.top && <dl class="case-sum" id="part-why">{TOP.map(([k, l]) => <div><dt>{l}</dt><dd>{keep(w.top![k])}</dd></div>)}</dl>}
+
+    {parts.map((b, k) => { const Tag = b.h ? 'section' : 'div'; return (
+      <Tag class:list={b.h ? 'cp wide' : 'site-lead'} aria-labelledby={b.h ? b.id : undefined}>
+        {b.h && <h2 class="cp-h" style={hang(b.h)} data-optical="side bearing" id={b.id}>{head(b.h)}</h2>}
+        {b.h && <p class="st-p">{b.p}</p>}
+        {b.rows.map((row) => (
+          <div class="gallery">
+            {row.map(({ shot, n, pic }) => (
+              <figure class:list={['plate', row.length === 2 ? 'pair' : 'full']} style={row.length === 2 ? `--fr: ${ar(pic)}; --l: 0; --mar: ${ar(pic)}` : `--ar: ${ar(pic)}`}>
+                <div class="shots one">
+                  <span class="shot" style={`--ar: ${ar(pic)}`}><Frame pic={pic} alt={shot.alt} sizes={row.length === 2 ? '(min-width: 900px) 46vw, 100vw' : '(min-width: 900px) 92vw, 100vw'} video={shot.video} film={!!shot.video} plain lazy={k > 0} /></span>
+                </div>
+                <figcaption><span class="num">Fig. {String(n).padStart(2, '0')}</span> <span>{shot.cap}</span></figcaption>
+              </figure>
+            ))}
+          </div>
+        ))}
+      </Tag>
+    )})}
+
+    <section class="cp wide" aria-labelledby="try">
+      <h2 class="cp-h" style={hang('Try it')} data-optical="side bearing" id="try">Try it</h2>
+      <p class="st-p">{w.credit}<br /><a class="button" href={w.demo} target="_blank" rel="noopener">Live demo<Arrow out /><span class="sr"> (opens in a new tab)</span></a></p>
+    </section>
+  </article>
+</Base>
+
+<style>
+  .site-lead { margin-top: 64px; }
+  .site-case .plate.full figcaption { width: min(100%, var(--fit) * var(--ar)); margin-inline: auto; } /* the caption starts where the picture does */
+  .site-case :global(.frame.film) { outline: 0; } /* the mockup's backdrop is its edge, as on every other plate */
+</style>

@@ -1,0 +1,86 @@
+---
+import Arrow from '../Arrow.astro'
+import { keep, whole } from '../../lib/text'
+import { EXPERIENCE, EDUCATION, RESUME_PDF, MAILTO, EMAIL, PERSON, OPEN_TO, TOOLS } from '../../data/site'
+// At a glance (home): a recruiter's screening questions, answered in five seconds. Back on 4 December
+// (Thomas: "add a reformatted at a glance of me to the home page"), between More projects and the
+// band after it, as ruled rows in that band's system: one rule over each answer, the label on the
+// first edge, the answer beside it, the list closed by one rule. Two answers a row from 900, so the
+// page stays near five screens at 1440; one a row under 900, the label over its answer on a phone.
+// No token panel, no first-choice line, no facts sentence (Thomas, after the demo, 3 December).
+// Experience comes from site.ts: the current role only (Thomas, 14 November); the full record is on About.
+const bfa = EDUCATION[0]
+const place = PERSON.homeLocation
+const years = (d: string) => { const y = d.match(/\d{4}/g)!; return d.endsWith('present') ? `${y[0]} to present` : y[0] === y.at(-1) ? y[0] : `${y[0]} to ${y.at(-1)}` }
+// A name and a span of years never break inside ("TAKramer / Designs"); tools keep each name whole
+// ("Linearity / Curve", whole() in lib/text.ts); the sentence keeps its last two words together.
+const nb = (t: string) => t.replace(/ /g, '\u00a0')
+const JOBS = EXPERIENCE.filter((e) => e.dates.endsWith('present')).map((e) => `${e.title}, ${nb(e.where.split(', ')[0])}, ${nb(years(e.dates))}`)
+// Tools in two, as site.ts orders them: design first, then the build tools from React on.
+// ponytail: split at React by hand; Meta Ads sits with the build tools, as in Thomas's list.
+const cut = TOOLS.indexOf('React')
+// No token count here (Thomas, 5 December: "Remove token count from home but keep on about"); About's
+// Build log keeps it. Education names the graduation month, so the level reads at a glance (readers, 5 December).
+
+const ROWS: [key: string, value: string[]][] = [
+  ['Open to', [keep(OPEN_TO)]],
+  ['Based in', [`${place.name}, ${place.containedInPlace.name}`]],
+  ['Education', [whole(`${bfa.title}, ${bfa.where}, ${bfa.dates.split(' to ').at(-1)}`)]],
+  ['Experience', JOBS],
+  ['Design tools', [whole(TOOLS.slice(0, cut).join(', '))]],
+  ['Build tools', [whole(TOOLS.slice(cut).join(', '))]],
+]
+---
+<section class="gl more sec w" aria-labelledby="glance-h">
+  <h2 id="glance-h" class="work-h" data-optical="side bearing">At a glance</h2>
+  {/* The resume and email: beside the heading from 900, under it before the list below 900. In the
+      markup they come before the list, so Tab and a screen reader meet them where the eye does (QA). */}
+  <div class="gl-act">
+    <p><a class="button" href={RESUME_PDF} download>Download resume<Arrow down /><span class="sr"> (PDF)</span></a></p>
+    <p class="read"><a href={MAILTO}><span>{EMAIL}</span><Arrow /><span class="sr"> (opens your mail app)</span></a></p>
+  </div>
+  <dl class="gl-dl">
+    {ROWS.map(([k, v]) => (
+      <div>
+        <dt class="label">{k}</dt>
+        <dd>{v.map((line) => <span>{line}</span>)}{k === 'Experience' && <span class="read gl-rec"><a href="/about#rec-h"><span>Full record</span><Arrow /></a></span>}</dd>
+      </div>
+    ))}
+  </dl>
+</section>
+
+<style>
+  /* Two answers a row, each on half the 24 columns: the label on its first four, the answer on the
+     other eight, both on one baseline, 16 px inside the rule over them. The list's last rule closes it. */
+  .gl-dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--g); margin-top: 40px; border-bottom: 1px solid var(--carbon); }
+  .gl-dl > div { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--g); align-items: baseline; padding-block: 16px; border-top: 1px solid var(--carbon); }
+  .gl-dl dt { grid-column: 1 / 5; }
+  .gl-dl dd { grid-column: 5 / -1; display: grid; margin: 0; font-size: 1rem; line-height: 1.5rem; text-wrap: pretty; }
+  .gl-dl .gl-rec { margin-top: 8px; }
+  /* From 900 the resume and email stand on the heading's line, at the right, which keeps Home near
+     five screens at 1440; under 900 they sit under the heading, before the list. */
+  .gl { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--g); align-items: center; }
+  .gl > .gl-dl { grid-column: 1 / -1; grid-row: 2; }
+  .gl > .gl-act { grid-column: 2; grid-row: 1; align-self: last baseline; position: relative; top: 5px; }
+  /* The links sit on the heading's baseline, not centred on its box (QA, 4 December: 5 px high). Grid
+     baseline sharing still left them 5 px high at every width (the pill's and the link's own boxes), so
+     a fixed 5 px nudge sets them on it; measured 0 px off at 900 to 1920. */
+  .gl > #glance-h { align-self: last baseline; }
+  .gl-act { display: flex; flex-wrap: wrap; align-items: baseline; gap: 16px 32px; }
+  .gl-act p { margin: 0; }
+  .gl-act .button { margin-top: 0; }
+  /* 600 to 899: one answer a row, the label on the first seven of 24 columns, as /work's rows. */
+  @media (max-width: 899px) {
+    .gl { display: block; }
+    .gl-act { margin-top: 24px; }
+    .gl-dl { grid-template-columns: minmax(0, 1fr); margin-top: 24px; }
+    .gl-dl > div { grid-template-columns: repeat(24, minmax(0, 1fr)); }
+    .gl-dl dt { grid-column: 1 / 8; }
+    .gl-dl dd { grid-column: 8 / -1; }
+  }
+  /* A phone: the label over its answer. */
+  @media (max-width: 599px) {
+    .gl-dl > div { display: block; }
+    .gl-dl dd { margin-top: 8px; }
+  }
+</style>

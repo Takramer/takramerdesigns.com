@@ -1,0 +1,74 @@
+---
+// The footer's gradient: abstract light behind the ASCII mark, not a picture of anything. Four colour
+// points drift on slow, out-of-phase paths; the field between them is blended in OKLab and warped by
+// low-frequency noise so it moves like liquid, with fine film grain and a dither so nothing bands.
+// Its colours are Charlotte's time of day and weather (palettes below), so the footer changes through
+// the day. It sits behind the mark's half of the band and dissolves into flat carbon well before any
+// word or the sun map. The pointer, or a finger on phones, pushes the flow a little; nothing else reacts.
+// Fallbacks: no script or no WebGL, a still CSS gradient of the dusk palette with SVG grain; reduced
+// motion, one still frame of the current palette; more contrast or forced colours, flat carbon.
+---
+<div class="fa-flow" aria-hidden="true"><canvas></canvas></div>
+
+<style>
+  /* The art's left edge, from the .w grid: the wrapper's width W, then 11 (9 from 1200) of 24 columns
+     plus their gutters. The gradient starts 32 px before it, transparent, and comes in on an eased curve over 260 px, so no edge shows. */
+  .fa-flow {
+    --fw: min(100% - 2 * var(--m), 1776px);
+    position: absolute; z-index: 0; top: 0; bottom: 0; right: 0; left: calc((100% - var(--fw)) / 2 + 11 * (var(--fw) + var(--g)) / 24 - 32px);
+    pointer-events: none; overflow: hidden;
+    /* The foot fades to carbon on an eased curve, so a scroll past the page's end shows no edge. The top comes in on a
+       smootherstep (Part 17): no slope at either end, so no line where the ramp starts or stops. */
+    mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.04) 32px, rgb(0 0 0 / 0.16) 65px, rgb(0 0 0 / 0.32) 98px, rgb(0 0 0 / 0.5) 130px, rgb(0 0 0 / 0.68) 162px, rgb(0 0 0 / 0.84) 195px, rgb(0 0 0 / 0.96) 228px, #000 260px), linear-gradient(transparent, rgb(0 0 0 / 0.005) 13.3px, rgb(0 0 0 / 0.035) 26.7px, rgb(0 0 0 / 0.104) 40px, rgb(0 0 0 / 0.21) 53.3px, rgb(0 0 0 / 0.347) 66.7px, rgb(0 0 0 / 0.5) 80px, rgb(0 0 0 / 0.653) 93.3px, rgb(0 0 0 / 0.79) 106.7px, rgb(0 0 0 / 0.896) 120px, rgb(0 0 0 / 0.965) 133.3px, rgb(0 0 0 / 0.995) 146.7px, #000 160px, #000 calc(100% - 200px), rgb(0 0 0 / 0.78) calc(100% - 150px), rgb(0 0 0 / 0.46) calc(100% - 100px), rgb(0 0 0 / 0.16) calc(100% - 50px), transparent);
+    mask-composite: intersect;
+    /* The still: dusk, its light held as low as the shader holds it. */
+    background: radial-gradient(60% 75% at 80% 88%, #7a3518, transparent 70%), radial-gradient(55% 70% at 48% 62%, #5c2647, transparent 72%), radial-gradient(70% 80% at 88% 18%, #2f2658, transparent 70%), #1d1b3c;
+  }
+  .fa-flow::after { content: ""; position: absolute; inset: 0; opacity: 0.16; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"); }
+  canvas { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; opacity: 0; transition: opacity 900ms var(--ease); }
+  .live canvas { opacity: 1; }
+  @media (min-width: 1200px) { .fa-flow { left: calc((100% - var(--fw)) / 2 + 9 * (var(--fw) + var(--g)) / 24 - 32px); } }
+  /* Stacked, the art is the first row: the gradient rises out of the page's paper (below), covers it and fades out above the name. The art
+     is 0.727 of its width tall (the 128-column grid). */
+  @media (max-width: 899px) {
+    .fa-flow { left: 0; bottom: auto; height: calc(72px + 0.727 * (100vw - 64px) + 24px); mask-image: linear-gradient(transparent 2px, #000 2px 65%, transparent); mask-composite: add; }
+    /* The top comes out of the page's paper, not out of carbon (Thomas, 17 November: no black band
+       over the colour, phones and tablets; the desktop keeps its hard top edge, the colour there sits right). Paper eases off
+       on a smootherstep in OKLab (Part 17, Thomas: "I can still see the seam"): no slope where it leaves the page or meets the
+       colour, so neither end draws a line, over 44% of the band, 96 to 160 px (72 before), so the page runs straight into the sky. */
+    .fa-flow::before {
+      content: ""; position: absolute; inset: 0 0 auto; z-index: 2; height: clamp(96px, 44%, 160px); pointer-events: none;
+      background: linear-gradient(
+        color-mix(in oklab, var(--ground) 100%, transparent) 0%,
+        color-mix(in oklab, var(--ground) 99.8%, transparent) 6.2%,
+        color-mix(in oklab, var(--ground) 98.4%, transparent) 12.5%,
+        color-mix(in oklab, var(--ground) 95.1%, transparent) 18.8%,
+        color-mix(in oklab, var(--ground) 89.6%, transparent) 25%,
+        color-mix(in oklab, var(--ground) 82%, transparent) 31.2%,
+        color-mix(in oklab, var(--ground) 72.5%, transparent) 37.5%,
+        color-mix(in oklab, var(--ground) 61.6%, transparent) 43.8%,
+        color-mix(in oklab, var(--ground) 50%, transparent) 50%,
+        color-mix(in oklab, var(--ground) 38.4%, transparent) 56.2%,
+        color-mix(in oklab, var(--ground) 27.5%, transparent) 62.5%,
+        color-mix(in oklab, var(--ground) 18%, transparent) 68.8%,
+        color-mix(in oklab, var(--ground) 10.4%, transparent) 75%,
+        color-mix(in oklab, var(--ground) 4.9%, transparent) 81.2%,
+        color-mix(in oklab, var(--ground) 1.6%, transparent) 87.5%,
+        color-mix(in oklab, var(--ground) 0.2%, transparent) 93.8%,
+        color-mix(in oklab, var(--ground) 0%, transparent) 100%);
+    }
+  }
+  /* A tablet (Option A): the mark is the left of the first two rows, about 320 px with the name and clock beside it. */
+  @media (min-width: 600px) and (max-width: 899px) { .fa-flow { height: max(440px, 68%); } }
+  /* Phones show no art: the gradient alone is a band over the top of the footer, taller and fuller
+     since 14 November (Thomas: more of it on phones). */
+  /* 17 November (Thomas: on phones the colour read washed out under the carbon fade, and small): the
+     band comes in from the page's paper (below), holds full colour to just above the name, then falls fast and eased, clear before the "Pages" labels. The shader runs richer and brighter here (phone, below),
+     which only works because no small text sits on the full colour. */
+  @media (max-width: 599px) {
+    /* The footer's first row: all the height the words leave, 184 px at the least (Thomas, 22 November). */
+    .fa-flow { position: relative; grid-row: 1; height: auto; mask-image: linear-gradient(transparent 2px, #000 2px 70%, rgb(0 0 0 / 0.8) 75%, rgb(0 0 0 / 0.5) 80%, rgb(0 0 0 / 0.22) 85%, rgb(0 0 0 / 0.06) 89%, transparent 92%); mask-composite: add; }
+  }
+  @media (prefers-contrast: more), (forced-colors: active) { .fa-flow { display: none; } }
+</style>
+

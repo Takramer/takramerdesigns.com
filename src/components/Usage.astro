@@ -1,0 +1,121 @@
+---
+import { load, view, days, FEED, brief3 } from '../lib/usage'
+// N16: the Claude Code token count and two day-by-day charts, on About (home has UsageLite). Each
+// chart is the week grid, a column a week, a row a day, every day a solid ink square sized by its
+// count; a day with none is a dot. Reformatted 11 November (Thomas: "more aware of space"): the last
+// 26 weeks at a fixed 8 px square, two charts side by side, facts as ruled label and value pairs.
+// Everything is in the HTML at build; Usage.client.ts only asks the gist again when the build's
+// copy is stale. Grouped and folded (About reformat, 4 December: heavy information grouped and
+// collapsed, not shrunk): the count and each source's two facts stay in view; the two charts and the
+// month table open together under one summary. The charts are aria-hidden: the facts, a sentence each for screen readers and the
+// month table carry them.
+const u = await load()
+const v = view(u)
+const { start, all, months } = days(v.today)
+// Month by month, newest first. The months before Claude Code was tracked fold into one row (Thomas,
+// 14 November: the list ran too long), their GitHub counts summed.
+const rows = v.months(all)
+const old = rows.filter(([, t]) => t === 'Not tracked')
+const table = old.length < 2 ? rows : [...rows.filter(([, t]) => t !== 'Not tracked'),
+  [`${old.at(-1)![0]} to ${old[0][0]}`, 'Not tracked', old.reduce((n, [, , g]) => n + Number(g.replace(/,/g, '')), 0).toLocaleString('en-US')]]
+// 40 weeks a chart, so it runs wider at the same height (Thomas, 14 November); under 600 px the last 26.
+const WEEKS = 40, PHONE = 26
+const SHOW = WEEKS * 7, from = all.length - SHOW
+const shown = all.slice(from)
+// Week columns 0 to 39; a month begun in the last two weeks has no room for its name, so it waits.
+const marks = months.filter((m) => m.col - 1 >= from).map((m) => ({ name: m.name, w: Math.floor((m.col - 1 - from) / 7) })).filter((m) => m.w < WEEKS - 2)
+const cals = [
+  { key: 'claude', title: 'Claude Code', sum: v.claudeSummary, len: v.claude, facts: [['Days active', v.days, 'days'], ['Busiest day', v.peak, 'peak']] },
+  { key: 'github', title: 'GitHub', sum: v.githubSummary, len: v.github, facts: [['Contributions, last year', v.contributions, 'contributions'], ['Most in one day', v.ghPeak, 'ghPeak']] },
+] as const
+const tick = (n: number | null) => (n ? `--v: ${n}` : undefined)
+---
+<section class="usage" aria-labelledby="usage-h" data-usage data-generated={u.generatedAt} data-feed={FEED} data-year={start}>
+  <h2 id="usage-h">Build log</h2>
+  {/* Part 14 (Thomas, 6 December: "cut down the ai blurb"): two sentences in place of the paragraph and its list of eleven
+      AI tools, which readers took for padding; the point they valued stays. Part 17 (Thomas, 7 December): Claude Code is the
+      one tool named; the others are "other AI tools", by no product name. */}
+  <p class="usage-also">AI speeds up the typing, but dependable software still comes down to clear specs, honest testing and patient review. I&nbsp;build primarily with Claude&nbsp;Code, use other AI tools where they fit, and write every spec and review each change myself.</p>
+  <div class="usage-body">
+    <p class="usage-total"><span class="v" data-u="total">{v.total}</span> <span class="c">tokens since <span data-u="since">{v.since}</span></span></p>
+    <div class="usage-cals">
+      {cals.map((c) => (
+        <div class="heat">
+          <h3>{c.title}</h3>
+          <dl class="usage-facts">{c.facts.map(([k, val, key]) => <div><dt>{k}</dt><dd data-u={key}>{val}</dd></div>)}</dl>
+          <p class="sr" data-u={c.key}>{c.sum}</p>
+        </div>
+      ))}
+    </div>
+    <div class="usage-foot">
+      <details class="usage-table">
+        <summary>Day by day and month by month</summary>
+        <div class="usage-cals usage-days">
+          {cals.map((c) => (
+            <div class="heat">
+              <p class="heat-t">{c.title}<span class="wks">, last {WEEKS} weeks</span><span class="wks-p">, last {PHONE} weeks</span></p>
+              <div class="sq" aria-hidden="true" data-cal={c.key} data-start={shown[0]}>
+                <div class="cells">{shown.map((d) => <i class:list={{ t: d === v.today }} style={tick(c.len(d))} />)}</div>
+                <div class="mons">{marks.map((m) => <b class:list={{ early: m.w < WEEKS - PHONE }} style={`--w: ${m.w + 1}; --w2: ${m.w + 1 - (WEEKS - PHONE)}`}>{m.name}</b>)}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div class="usage-scroll" role="region" aria-label="Month by month, scrolls sideways" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Month</th>{table.map(([m]) => m.includes(' to ') ? <th scope="col" title={m} aria-label={m}>To {m.split(' to ')[1]}</th> : <th scope="col">{m}</th>)}</tr></thead>
+            <tbody data-u="months">
+              <tr><th scope="row">Claude Code tokens</th>{table.map(([, t]) => <td title={t}>{brief3(t)}</td>)}</tr>
+              <tr><th scope="row">GitHub contributions</th>{table.map(([, , g]) => <td>{g}</td>)}</tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+      <p class="label usage-at"><time datetime={u.generatedAt} data-u="updated">{v.updated}</time></p>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* As every part of About (reformat, 4 December): the head on the first six columns, the words from the
+     eighth on its first baseline, then the count and its facts under them. With the charts folded the
+     words no longer need the column under the head. */
+  .usage { align-items: baseline; }
+  .usage > .usage-also { grid-row: 1; }
+  .usage > .usage-body { grid-row: 2; margin-top: 32px; }
+  .usage-cals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px var(--g); margin-top: 24px; }
+  /* Each chart runs the width of its column; its two facts sit under it, side by side and only as wide
+     as they need (Thomas, 14 November: they were wider than their content). */
+  .heat { display: block; }
+  .heat .wks-p { display: none; } /* not .wk: site.css owns that name */
+  .heat :is(h3, .heat-t) { margin: 0; font: 500 1rem/1.5rem var(--sans); letter-spacing: 0; }
+  .heat .heat-t span { font-weight: 400; color: var(--graphite); }
+  /* Opened: the two charts side by side, then the month table, 24 px apart. */
+  .usage-days { margin-top: 12px; font-size: 1rem; line-height: 1.5rem; }
+  .usage-days + .usage-scroll { margin-top: 24px; }
+  .heat .sq { margin-top: 12px; }
+  .usage-facts { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 12px 0 0; }
+  .usage-facts > div { padding-top: 4px; border-top: 1px solid var(--carbon); }
+  .usage-facts dt { font-size: 0.875rem; line-height: 1.25rem; color: var(--graphite); }
+  .usage-facts dd { margin: 0; font: 400 0.875rem/1.25rem var(--mono); font-variant-numeric: tabular-nums; }
+  .usage-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 24px; margin-top: 16px; }
+  .usage-foot .usage-at { margin: 0; }
+  .usage-table[open] + .usage-at { margin-top: 16px; }
+  /* Closed, the summary's 44 px target hangs 12 px under its line. It takes no room there, so when it is
+     the section's last line (the date beside it) the contact block starts the same distance under its
+     text as on every other page (QA, 4 December: 126 px at 768, 114 elsewhere). A date that wraps under
+     it takes the 12 px back as its own margin and stands where it stood. */
+  .usage-table:not([open]) { margin-bottom: -12px; }
+  .usage-table:not([open]) + .usage-at { margin-top: 12px; }
+  @media (max-width: 699px), (min-width: 900px) and (max-width: 1023px) { .usage-cals { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 599px) {
+    .heat .wks { display: none; }
+    .heat .wks-p { display: inline; }
+    .usage-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+  }
+  @media (max-width: 899px) {
+    .usage > .usage-also, .usage > .usage-body { grid-row: auto; }
+    .usage > .usage-body { margin-top: 24px; }
+  }
+</style>
+

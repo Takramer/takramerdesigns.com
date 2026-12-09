@@ -1,0 +1,102 @@
+---
+import Arrow from '../Arrow.astro'
+import { load, view, days, FEED } from '../../lib/usage'
+// The token panel for home, one slim band (Thomas, 11 November: "more aware of space"): the count,
+// one line, the last 26 weeks of Claude Code at About's fixed 8 px square, and the link. Same
+// build-time data as Usage.astro; the chart's squares are .sq in site.css.
+const u = await load()
+const v = view(u)
+const { all, months } = days(v.today)
+// 40 weeks, as on About, so the chart runs wider at the same height; under 600 px the last 26.
+const WEEKS = 40, PHONE = 26
+const from = all.length - WEEKS * 7
+const shown = all.slice(from)
+const marks = months.filter((m) => m.col - 1 >= from).map((m) => ({ name: m.name, w: Math.floor((m.col - 1 - from) / 7) })).filter((m) => m.w < WEEKS - 2) // a month begun in the last two weeks has no room for its name; it waits
+const tick = (n: number | null) => (n ? `--v: ${n}` : undefined)
+// Geist Mono gives a comma a digit's whole cell; at 32 px that read as "26 , 531". Each comma is
+// wrapped and trimmed (.cm). The count is digits and commas only, so the HTML is safe.
+const grouped = (s: string) => s.replace(/,/g, '<span class="cm">,</span>')
+// row (Option B, 22 November): the panel as one more ruled row of At a glance (home/Glance.astro's
+// slot), not a band of its own. Same parts; its heading is a row's label there.
+const { row = false } = Astro.props as { row?: boolean }
+const Tag = row ? 'div' : 'section'
+const H = row ? 'h3' : 'h2'
+---
+<Tag class:list={['burn', row ? 'burn-row' : 'more sec w']} aria-labelledby={row ? undefined : 'burn-h'} data-burn data-generated={u.generatedAt} data-feed={FEED}>
+  <div class="burn-band">
+    <div class="burn-text">
+      <H id="burn-h" class:list={['burn-h', row && 'label']}>Build log</H>
+      <p class="burn-total"><span class="v" data-u="total" set:html={grouped(v.total)} /> <span class="c">tokens since <span data-u="since">{v.since}</span></span></p>
+    </div>
+    <div class="burn-say">
+      <p class="burn-why">The count is all the text Claude Code has read and written for me, across this site and my apps. I&nbsp;design in Figma, then build in code with AI tools.</p>
+      <p class="read"><a href="/about#usage-h"><span>How I work with AI</span><Arrow /></a></p>
+    </div>
+    <div class="burn-chart">
+      <div class="sq" aria-hidden="true" data-start={shown[0]}>
+        <div class="cells">{shown.map((d) => <i class:list={{ t: d === v.today }} style={tick(v.claude(d))} />)}</div>
+        <div class="mons">{marks.map((m) => <b class:list={{ early: m.w < WEEKS - PHONE }} style={`--w: ${m.w + 1}; --w2: ${m.w + 1 - (WEEKS - PHONE)}`}>{m.name}</b>)}</div>
+      </div>
+      <p class="sr" data-u="claude">{v.claudeSummary}</p>
+    </div>
+  </div>
+</Tag>
+
+
+<style>
+  /* One band under a carbon rule: the count, the line and link, the chart, bottoms level. */
+  .burn-band { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); column-gap: var(--g); align-items: end; padding-top: 24px; border-top: 1px solid var(--carbon); }
+  .burn-text { grid-column: 1 / 8; container-type: inline-size; }
+  .burn-say { grid-column: 9 / 16; }
+  .burn-chart { grid-column: 17 / 25; }
+  .burn-h { font: 500 1rem/1.5rem var(--sans); letter-spacing: 0; }
+  /* The count sits on its own line, so a new digit can never move anything. */
+  .burn-total { margin-top: 8px; }
+  /* Option A (22 November): the count was 56 px, the largest text on the page. It is 24 on 28 now, a
+     fact under its label, and the band's line and chart weigh the same as it does. */
+  .burn-total .v { display: block; font: 400 1.5rem/1.75rem var(--mono); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .burn-total .c { display: block; margin-top: 4px; font-size: 0.875rem; line-height: 1.25rem; color: var(--graphite); }
+  .burn-why { max-width: 24em; font-size: 1rem; line-height: 1.5rem; }
+  .burn .read { margin-top: 16px; font-size: 1rem; }
+  /* As a row of At a glance: the rows' own rule, 16 px and 40 px, tops level. */
+  .burn-row { margin-top: 40px; }
+  .burn-row .burn-band { align-items: start; padding-top: 16px; }
+  .burn-row .burn-h { min-height: 1rem; font: inherit; font-size: 0.875rem; line-height: 1.25rem; }
+  .burn-row .burn-total { margin-top: 12px; }
+  /* 1 December (Thomas): at 16 px the count read too small. 32 on 36, the scale's 2rem step. Its
+     tightest column is 260 px, a tablet half from 600; with the commas trimmed, 14 characters take
+     about 233. */
+  .burn-row .burn-total .v { font-size: 2rem; line-height: 2.25rem; }
+  .burn-total :global(.cm) { margin-inline: -0.14em; }
+  /* The columns of the rows above (1, 13, 19). The chart fills the last to the rule's end, on the last
+     26 weeks so its months keep room; from 900 to 1279 it fills the second half, under the line. */
+  .burn-row .burn-text { grid-column: 1 / 13; }
+  .burn-row .burn-say { grid-column: 13 / 19; }
+  .burn-row .burn-chart { grid-column: 19 / 25; }
+  @media (min-width: 900px) { .burn-row :global(.sq) { max-width: none; } }
+  @media (max-width: 1279px) {
+    .burn-row .burn-say { grid-column: 13 / 25; }
+    .burn-row .burn-chart { grid-column: 13 / 25; }
+  }
+  /* 40 weeks here: the first column's dots sit inside their cells, so the chart hangs left by that inset and the dots meet the text's edge. */
+  @media (min-width: 900px) and (max-width: 1279px) { .burn-row :global(.sq) { width: auto; margin-left: calc((100% - 78px) / 40 * -0.375); } }
+  @media (max-width: 899px) { .burn-row { margin-top: 32px; } }
+  @media (max-width: 1279px) {
+    .burn-text { grid-column: 1 / 13; }
+    .burn-say { grid-column: 13 / 25; }
+    .burn-chart { grid-column: 1 / -1; grid-row: 2; margin-top: 32px; }
+  }
+  @media (max-width: 899px) {
+    .burn-band { display: block; }
+    .burn-say { margin-top: 20px; }
+    .burn-chart { margin-top: 28px; }
+  }
+  /* A tablet: the count and the line on the left half, the chart filling the right. */
+  @media (min-width: 600px) and (max-width: 899px) {
+    .burn-row .burn-band { display: grid; }
+    .burn-row .burn-text { grid-column: 1 / 13; grid-row: 1; }
+    .burn-row .burn-say { grid-column: 1 / 13; grid-row: 2; }
+    .burn-row .burn-chart { grid-column: 13 / 25; grid-row: 1 / span 2; margin-top: 0; }
+    .burn-row :global(.sq) { max-width: none; }
+  }
+</style>

@@ -1,0 +1,334 @@
+<!doctype html>
+<!--
+Anybody © 2020 The Anybody Project Authors (github.com/Etcetera-Type-Co/Anybody). SIL OFL 1.1.
+Format 1452 by Frank Adebiaye and Anton Moglia, Velvetyne Type Foundry. SIL OFL 1.1.
+Mourier © 1971 Eric Mourier, digitised by Sébastien Hayez with Alexander Kondratenko and
+Ariel Martín Pérez, Velvetyne Type Foundry. SIL OFL 1.1. Used for one graphic, the fiducial plate.
+Cutaway kit by Nyxera0x (github.com/Nyxera0x/cutaway), MIT. three.js, MIT.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Farhold Shipwrights. Go where the light is late.</title>
+  <meta name="description" content="Farhold builds the Tern: 38 berths, 11.9 light-years in one jump. Built slowly. Arrives at once. A conceptual shipyard, designed and built by Thomas Kramer.">
+  <meta name="theme-color" content="#05070A">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Farhold Shipwrights">
+  <meta property="og:title" content="Farhold Shipwrights. Go where the light is late.">
+  <meta property="og:description" content="Farhold builds the Tern: 38 berths, 11.9 light-years in one jump. Built slowly. Arrives at once. A conceptual shipyard, designed and built by Thomas Kramer.">
+  <meta property="og:url" content="https://www.takramerdesigns.com/websites/farhold/live/">
+  <meta property="og:image" content="https://www.takramerdesigns.com/websites/farhold/live/renders/og-farhold.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Tern, a white and red-lead ship with a raised jump ring, on black.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Farhold Shipwrights. Go where the light is late.">
+  <meta name="twitter:description" content="Farhold builds the Tern: 38 berths, 11.9 light-years in one jump. Built slowly. Arrives at once. A conceptual shipyard, designed and built by Thomas Kramer.">
+  <meta name="twitter:image" content="https://www.takramerdesigns.com/websites/farhold/live/renders/og-farhold.jpg">
+  <meta name="twitter:image:alt" content="The Tern, a white and red-lead ship with a raised jump ring, on black.">
+  <link rel="preload" href="fonts/anybody-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/format-1452.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/farhold.css">
+  <link rel="stylesheet" href="css/footer.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- HERO:START (owned by hero agent) -->
+  <header class="bar" data-bar>
+    <a class="lockup" href="#" aria-label="Farhold, home">
+      <svg class="mark" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><ellipse cx="10" cy="11" rx="5.25" ry="9.75" transform="rotate(-18 10 11)"/><path d="M1 16.5H5.6M9.4 16.5H23"/></svg>
+      <span class="wordmark">Farhold</span>
+    </a>
+    <button class="menu-btn" type="button" aria-haspopup="dialog" aria-controls="menu"><span>Menu</span><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M2 14H18"/><path d="M5.5 14a4.5 4.5 0 0 1 9 0"/></svg></button>
+    <noscript><ul class="bar-links"><li><a href="#spec">Cutaway</a></li><li><a href="#location">Voyages</a></li><li><a>Yard</a></li><li><a>Journal</a></li></ul></noscript>
+  </header>
+
+  <dialog class="menu" id="menu" aria-label="Menu">
+    <div class="menu-bar">
+      <a class="lockup" href="#" aria-label="Farhold, home">
+        <svg class="mark" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><ellipse cx="10" cy="11" rx="5.25" ry="9.75" transform="rotate(-18 10 11)"/><path d="M1 16.5H5.6M9.4 16.5H23"/></svg>
+        <span class="wordmark">Farhold</span>
+      </a>
+      <button class="menu-btn menu-close" type="button"><span>Close</span><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M2 14H18"/><circle class="sun-disc" cx="10" cy="7" r="4"/></svg></button>
+    </div>
+    <div class="menu-planet">
+      <div class="menu-globe" aria-hidden="true"><div class="menu-rim"></div></div>
+      <div class="menu-body">
+        <ul class="menu-links">
+          <li><a href="#spec" data-zone="hab"><span class="ml-name">Cutaway</span><span class="ml-cap">All 412 metres, and what is inside</span></a></li>
+          <li><a href="#location" data-zone="jd"><span class="ml-name">Voyages</span><span class="ml-cap">Six worlds, each one jump from the last</span></a></li>
+          <li><a data-zone="all"><span class="ml-name">Yard</span><span class="ml-cap">Where the ship was built, and by whom</span></a></li>
+          <li><a data-zone="bridge"><span class="ml-name">Journal</span><span class="ml-cap">Written by the people who were there</span></a></li>
+        </ul>
+        <svg class="menu-fig" viewBox="-30 -120 480 190" fill="none" stroke="currentColor" aria-hidden="true">
+          <g transform="scale(1,-1)">
+            <g class="z z-all"><path d="M0 9 C20 12 50 14 120 14 L232 14 C290 14 350 10 412 0 C350 -10 290 -14 232 -14 L120 -14 C50 -14 20 -12 0 -9Z"/><path d="M0 6 L-16 11 V-11 L0 -6"/></g>
+            <g class="z z-hab"><path d="M232 8 H352 M232 3.5 H352 M232 -1 H352 M232 -5.5 H352 M232 -14 V14 M352 -8.6 V8.6"/></g>
+            <g class="z z-jd"><path d="M147.2 -28.6 L102.8 108.4 L100 107.4 L144.4 -29.6Z"/><rect x="112" y="-15.5" width="48" height="31"/><rect x="118" y="16" width="36" height="12" rx="6"/><path d="M130 28 L109.7 82.2"/></g>
+            <g class="z z-bridge"><path d="M352 8.4 H368 M352 -8.6 V8.6"/></g>
+          </g>
+        </svg>
+        <div class="menu-foot">
+          <p class="menu-state">Holding off <span data-planet-name>Calder IV</span></p>
+          <span class="fiducial" aria-hidden="true">FH-001</span>
+          <a class="btn" href="#location">Watch the jump</a>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <section class="hero" aria-label="The Farhold Tern">
+    <div class="hero-stage" tabindex="0" role="img" aria-label="The Tern, hull FH-001, in sunlight. Arrow keys move the sun.">
+      <picture>
+        <source media="(min-width: 1024px)" srcset="renders/tern-hero-1440.webp" width="2880" height="1800">
+        <source media="(min-width: 768px)" srcset="renders/tern-hero-768.webp" width="1536" height="1818">
+        <img class="hero-poster" src="renders/tern-hero-390.webp" alt="" width="780" height="1688" fetchpriority="high">
+      </picture>
+    </div>
+    <div class="hero-copy">
+      <h1 class="hero-h1"><span class="l" style="--i:0">Go where</span> <span class="l" style="--i:1">the light</span> <span class="l" style="--i:2">is late.</span></h1>
+      <p class="hero-sub">Jump 11.9&nbsp;light‑years and the light from home needs nearly twelve years to catch you up. The Tern carries 38 people that far in one go, then holds off the new world until you are ready to go down.</p>
+      <div class="hero-ctas">
+        <a class="btn" href="#location">Watch the jump</a>
+        <a class="link-down" href="#spec">Look inside<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M10 3V17M5 12l5 5 5-5"/></svg></a>
+      </div>
+      <p class="hero-credit">Farhold is a concept. The site is real. <a href="https://www.takramerdesigns.com/" rel="noopener">Thomas&nbsp;Kramer</a> designed and built&nbsp;it.</p>
+    </div>
+  </section>
+  <div class="wrap seam" aria-hidden="true">
+    <div class="station"><span style="--fr:0">FR 0</span><span style="--fr:10">10</span><span style="--fr:20">20</span><span style="--fr:30">30</span><span style="--fr:40">40</span><span style="--fr:50">50</span><span style="--fr:60">60</span><span style="--fr:70">70</span><span style="--fr:80">80</span><span style="--fr:90">90</span><span style="--fr:100">100</span></div>
+  </div>
+  <!-- HERO:END -->
+
+  <main id="main">
+  <!-- SPEC:START (owned by hero agent) -->
+  <section class="cut" id="spec" aria-labelledby="spec-h">
+    <div class="wrap">
+      <div class="cut-head">
+        <h2 class="cut-h" id="spec-h">Cutaway.</h2>
+        <p class="cut-note">Every figure here was measured on Hull 001 during its proving circuit. If we have not measured it, we do not print it.</p>
+      </div>
+
+      <div class="cut-body">
+        <div class="cut-stage ticks" tabindex="0" role="group" aria-roledescription="3D view" aria-label="The Tern in 3D. Drag or use the arrow keys to turn it. To open a part, use the Parts buttons after this view.">
+          <img class="cut-poster" src="renders/tern-beauty.webp" alt="" width="1600" height="1000" loading="lazy">
+        </div>
+        <div class="cut-index" role="toolbar" aria-label="Parts">
+          <button type="button" data-part="0" aria-pressed="true">Whole</button>
+          <button type="button" data-part="1" aria-pressed="false">Jump drive</button>
+          <button type="button" data-part="2" aria-pressed="false">Bridge</button>
+          <button type="button" data-part="3" aria-pressed="false">Quarters</button>
+          <button type="button" data-part="4" aria-pressed="false">Decks</button>
+          <button type="button" data-part="5" aria-pressed="false">Fuel</button>
+          <button type="button" data-part="6" aria-pressed="false">Cargo</button>
+          <button type="button" data-part="7" aria-pressed="false">Reactor</button>
+          <button type="button" data-part="8" aria-pressed="false">Apart</button>
+        </div>
+        <div class="cut-foot">
+          <p class="cut-hint">Drag to turn it. <span>Press a part to open it.</span></p>
+          <button class="cut-tour" type="button">Show me round</button>
+        </div>
+        <article class="cut-card" aria-live="polite">
+          <p class="plate">FH-001</p>
+          <h3 class="cut-card-h">The&nbsp;Tern</h3>
+          <p class="cut-card-p">All 412 metres of the ship. Turn it right round and look for a bad side. We never found one.</p>
+          <table class="parts"><tbody>
+            <tr><th scope="row">Length</th><td>412 m</td></tr>
+            <tr><th scope="row">Ring across</th><td>144 m</td></tr>
+            <tr><th scope="row">Height</th><td>137 m</td></tr>
+            <tr><th scope="row">Aboard</th><td>38</td></tr>
+          </tbody></table>
+        </article>
+      </div>
+
+      <div class="ga" id="fig-1">
+        <figure class="ga-fig">
+          <div class="ga-scroll">
+            <div class="ga-canvas ticks">
+              <svg class="ga-svg" viewBox="-30 -120 480 190" fill="none" stroke="currentColor" aria-hidden="true">
+                <defs>
+                  <pattern id="ga-hatch" patternUnits="userSpaceOnUse" width="3.3" height="10" patternTransform="rotate(-18)"><path d="M0 -1V11" stroke="#EB5A3C" stroke-width=".55"/></pattern>
+                  <clipPath id="ga-hull"><path d="M0 9 C20 12 50 14 120 14 L232 14 C290 14 350 10 412 0 C350 -10 290 -14 232 -14 L120 -14 C50 -14 20 -12 0 -9Z"/></clipPath>
+                </defs>
+                <g transform="scale(1,-1)">
+                  <path class="ga-lead" clip-path="url(#ga-hull)" d="M6 -6.5 H386 C350 -10.4 290 -14 232 -14 L120 -14 C50 -14 20 -12 0 -9Z"/>
+                  <g class="ga-hatches" clip-path="url(#ga-hull)">
+                    <rect data-z="7" x="0" y="-14" width="56" height="28"/>
+                    <rect data-z="5" x="56" y="-14" width="116" height="28"/>
+                    <rect data-z="1" x="104" y="-16" width="56" height="32"/>
+                    <rect data-z="6" x="176" y="-14" width="56" height="28"/>
+                    <rect data-z="4" x="232" y="-14" width="112" height="14"/>
+                    <rect data-z="3" x="232" y="0" width="112" height="14"/>
+                    <rect data-z="2" x="344" y="-14" width="24" height="28"/>
+                  </g>
+                  <g class="ga-lines">
+                    <path d="M0 6 L-16 11 V-11 L0 -6"/><path d="M0 9 l-8 2 v-4 l8 -1 M0 -9 l-8 -2 v4 l8 1"/>
+                    <circle cx="34" cy="0" r="8"/><rect x="52" y="-13" width="3" height="26"/>
+                    <path d="M108 -14 V14 M176 -14 V14 M208 -14 V14 M232 -14 V14 M352 -7.9 V7.9"/>
+                    <rect x="179" y="-12" width="26" height="12"/>
+                    <path d="M210 -12 Q220 -9 230 -12 Q220 -15 210 -12Z"/><rect x="230" y="14" width="8" height="3"/>
+                    <path d="M232 8 H352 M232 3.5 H352 M232 -1 H352 M232 -5.5 H352"/>
+                    <path d="M352 5.5 H366"/>
+                    <path d="M147.2 -28.6 L102.8 108.4 L100 107.4 L144.4 -29.6Z"/>
+                    <rect x="112" y="-15.5" width="48" height="31"/>
+                    <rect x="118" y="16" width="36" height="12" rx="6"/><path d="M130 28 L109.7 82.2"/>
+                  </g>
+                  <!-- FR 14–43, from the model: 2 oxygen spheres (22 m), 3 hydrogen tanks abreast (12 × 58 m). The far two are stepped up 3.5 so all three show. -->
+                  <g class="ga-tanks">
+                    <circle cx="71" cy="-.5" r="11"/><circle cx="95" cy="-.5" r="11"/>
+                    <rect x="113" y="0" width="58" height="12" rx="6"/><rect x="113" y="-3.5" width="58" height="12" rx="6"/><rect x="113" y="-7" width="58" height="12" rx="6"/>
+                    <path d="M124 -7V5M142 -7V5M160 -7V5"/>
+                  </g>
+                  <path class="ga-hull" d="M0 9 C20 12 50 14 120 14 L232 14 C290 14 350 10 412 0 C350 -10 290 -14 232 -14 L120 -14 C50 -14 20 -12 0 -9Z"/>
+                  <g class="ga-dims">
+                    <path d="M0 -20 V-44 M412 -4 V-44 M0 -40 H412"/>
+                    <path d="M149 -28 L160 -24.5 M104.5 108.9 L115.5 112.4 M157.1 -25.4 L112.7 111.6"/>
+                    <path d="M-22 107.9 H96 M-22 -29.1 H140 M-18 107.9 V-29.1"/>
+                  </g>
+                </g>
+              </svg>
+              <span class="plate ga-dim" style="--x:206;--y:-40">412 M</span>
+              <span class="plate ga-dim ga-dim-ring" style="--x:150;--y:50">144 M</span>
+              <span class="plate ga-dim ga-dim-h" style="--x:-10;--y:39.4">137 M</span>
+              <div class="ga-zones" aria-hidden="true">
+                <div data-part="7" style="--x0:0;--x1:56;--y0:-14;--y1:14"><span class="plate">FR 0–14</span></div>
+                <div data-part="5" style="--x0:56;--x1:172;--y0:-14;--y1:14"><span class="plate">FR 14–43</span></div>
+                <div data-part="1" style="--x0:100;--x1:160;--y0:14;--y1:108"><span class="plate">FR 26–40</span></div>
+                <div data-part="6" style="--x0:176;--x1:232;--y0:-14;--y1:14"><span class="plate">FR 44–58</span></div>
+                <div data-part="3" style="--x0:232;--x1:344;--y0:0;--y1:14"><span class="plate">D2</span></div>
+                <div data-part="4" style="--x0:232;--x1:344;--y0:-14;--y1:0"><span class="plate">D3 D4</span></div>
+                <div data-part="2" style="--x0:344;--x1:368;--y0:-14;--y1:14"><span class="plate">FR 86–92</span></div>
+              </div>
+            </div>
+            <div class="station ga-station"><span style="--fr:0">FR 0</span><span style="--fr:10">10</span><span style="--fr:20">20</span><span style="--fr:30">30</span><span style="--fr:40">40</span><span style="--fr:50">50</span><span style="--fr:60">60</span><span style="--fr:70">70</span><span style="--fr:80">80</span><span style="--fr:90">90</span><span style="--fr:100">100</span></div>
+          </div>
+          <figcaption class="plate ga-cap">Fig 1 General arrangement</figcaption>
+        </figure>
+        <table class="parts ga-table" aria-label="Particulars"><tbody>
+          <tr><th scope="row">Length</th><td>412 m</td></tr>
+          <tr><th scope="row">Ring across</th><td>144 m</td></tr>
+          <tr><th scope="row">Height</th><td>137 m</td></tr>
+          <tr><th scope="row">Aboard</th><td>38</td></tr>
+          <tr><th scope="row">Range per jump</th><td>11.9 ly</td></tr>
+          <tr><th scope="row">Charge time</th><td>6 min 40 s</td></tr>
+          <tr><th scope="row">Hold altitude</th><td>41,200 km</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+  </section>
+  <!-- SPEC:END -->
+  </main>
+
+  <!-- FOOTER:START (owned by footer agent) -->
+  <footer class="site-footer" id="location">
+    <div class="sf-scene" aria-hidden="true">
+      <div class="sf-horizon"></div>
+      <canvas class="sf-canvas"></canvas>
+      <div class="sf-dim"></div>
+    </div>
+    <div class="sf-scrim sf-scrim-top" aria-hidden="true"></div>
+    <div class="sf-scrim sf-scrim-bottom" aria-hidden="true"></div>
+
+    <div class="sf-grid">
+      <div class="sf-brand">
+        <p class="sf-lockup">
+          <svg class="sf-mark" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><ellipse cx="10" cy="11" rx="5.25" ry="9.75" transform="rotate(-18 10 11)"/><path d="M1 16.5H5.6M9.4 16.5H23"/></svg>
+          <span class="sf-word">Farhold</span>
+          <span class="sf-rake" aria-hidden="true"></span>
+          <span class="plate">FH-001 Tern</span>
+        </p>
+        <p class="sf-tagline">Built slowly. Arrives at once.</p>
+      </div>
+
+      <!-- Sign-up is a demo: footer.js stops the submit and sends nothing. Its messages are the data-* attributes. -->
+      <form class="sf-news" action="#" method="post" novalidate aria-labelledby="sf-news-h"
+        data-ok="Written in the log. Farhold is a concept, so no letter will come and your address went nowhere. Thank you for asking."
+        data-empty="Leave an address first, then we can write."
+        data-bad="That address will not reach anyone. Check it and try again.">
+        <h2 id="sf-news-h">One letter per jump</h2>
+        <p class="sf-news-body">Each time the Tern arrives somewhere, somebody aboard writes home. Leave an address and we will send you a copy.</p>
+        <div class="sf-news-row">
+          <label class="visually-hidden" for="sf-email">Email address</label>
+          <input id="sf-email" name="email" type="email" required autocomplete="email" spellcheck="false" placeholder="name@address" aria-describedby="sf-news-msg">
+          <button type="submit">Write to me</button>
+        </div>
+        <p class="sf-news-msg" id="sf-news-msg" role="status">Six stops a circuit, so six letters. Never more.</p>
+      </form>
+
+      <nav class="sf-links" aria-label="Footer">
+        <details class="sf-col" open>
+          <summary><h2>Ship</h2><svg class="sf-chev" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M10 3V17M5 12l5 5 5-5"/></svg></summary>
+          <ul>
+            <li><a href="#">The Tern</a></li>
+            <li><a href="#spec">Cutaway</a></li>
+            <li><a href="#fig-1">Fig. 1 and particulars</a></li>
+            <li><a href="#location">Where the ship is now</a></li>
+            <li><a>Commission a hull</a></li>
+          </ul>
+        </details>
+        <details class="sf-col" open>
+          <summary><h2>Yard</h2><svg class="sf-chev" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M10 3V17M5 12l5 5 5-5"/></svg></summary>
+          <ul>
+            <li><a>The slip</a></li>
+            <li><a>Materials</a></li>
+            <li><a>Sea trials</a></li>
+            <li><a>Safety record</a></li>
+            <li><a>Crew wanted</a></li>
+            <li><a>Visit</a></li>
+          </ul>
+        </details>
+        <details class="sf-col" open>
+          <summary><h2>Journal</h2><svg class="sf-chev" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M10 3V17M5 12l5 5 5-5"/></svg></summary>
+          <ul>
+            <li><a>All entries</a></li>
+            <li><a>Closing the ring</a></li>
+            <li><a>The long leg</a></li>
+            <li><a>A letter from Oru</a></li>
+          </ul>
+        </details>
+      </nav>
+
+      <section class="sf-loc" aria-labelledby="sf-loc-h">
+        <h2 class="visually-hidden" id="sf-loc-h">Where Hull 001 is</h2>
+        <p class="sf-state">Holding off</p>
+        <p class="sf-name">Calder IV</p>
+        <p class="sf-stop">Stop 1 of 6. 11.2 light&#8288;-&#8288;years from Vant.</p>
+        <p class="sf-line">Home. The yard is on the north shore, under most of that cloud.</p>
+        <div class="sf-ctl">
+          <button class="sf-jump" type="button"><span class="sf-jump-text">Jump to Oru</span></button>
+          <!-- aria-pressed true = automatic jumps paused (footer.js; reduced motion starts paused) -->
+          <button class="sf-pause" type="button" aria-pressed="false" aria-label="Pause the footer animation">
+            <svg class="sf-ico sf-ico-pause" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M7 4.5V15.5M13 4.5V15.5"/></svg>
+            <svg class="sf-ico sf-ico-play" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><path d="M6 4.5L15 10L6 15.5Z"/></svg>
+          </button>
+        </div>
+        <p class="visually-hidden sf-live" aria-live="polite"></p>
+      </section>
+
+      <div class="sf-legal">
+        <p class="sf-legal-text">
+          <span>© 2026 Farhold Shipwrights, a concept by Thomas&nbsp;Kramer.</span>
+          <span>Set in <a href="https://github.com/Etcetera-Type-Co/Anybody" rel="noopener">Anybody</a>, <a href="https://gitlab.com/velvetyne/format-1452" rel="noopener">Format&nbsp;1452</a> and <a href="https://gitlab.com/velvetyne/mourier" rel="noopener">Mourier</a>.</span>
+        </p>
+        <ul class="sf-elsewhere" aria-label="Thomas Kramer elsewhere">
+          <li><a href="/">Portfolio</a></li>
+          <li><a href="https://www.linkedin.com/in/thomasakramer/" rel="noopener">LinkedIn</a></li>
+          <li><a href="https://www.instagram.com/takramerdesigns/" rel="noopener">Instagram</a></li>
+          <li><a href="https://x.com/takramerdesigns" rel="noopener">X</a></li>
+          <li><a href="https://github.com/Takramer" rel="noopener">GitHub</a></li>
+          <li><a href="/websites/farhold" aria-label="About this demo">About</a></li>
+        </ul>
+        <span class="fiducial sf-fiducial" aria-hidden="true">FH-001</span>
+      </div>
+    </div>
+  </footer>
+  <!-- FOOTER:END -->
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

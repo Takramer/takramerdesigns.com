@@ -1,0 +1,285 @@
+---
+import Ending from '../Ending.astro'
+import { close } from '../../lib/marks'
+// Principles (review, 11 November; named Principles 14 November, was What he believes): his three principles, in his order, each said and shown.
+// Every demonstration sits in the same square frame on --mat at the same scale, plays once as it
+// enters view and again on hover. Its resting state is the finished one, so without script, or under
+// reduced motion (no html.motion), the reader sees the end of each demonstration and nothing moves.
+// Real work only (Thomas, 23 November), drawn in Precision's language (outline, hollow anchors):
+// 01 Function: Underline's Meta Q3 2026 brief (assets/underline/mock/u3-brief-01.png). Its headline is
+//    the answer, the two figures behind it sit under it, and its flow chart is redrawn to the filing's shares.
+// 02 Intention: Nydex's scan results on sample prices (assets/nydex/mock/n3-scan.png). Green and red
+//    are reserved for gain and loss (projects.ts, the vault's Nydex page), so a flat 0.00% stays ink.
+// 03 The Radix Church mark (assets/marks, on /logos), measured from its own path data.
+const radix = close('radixchurch')
+const pts = radix.anchors.split('M').filter(Boolean).map((p) => p.replace('h0', '').split(' ').map(Number))
+// The frame's view box: the mark (240 by 300) in the middle of a 400 square.
+const VB = [-80, -50, 400, 400]
+// Underline's flow chart in shares of revenue, read off the brief: 100 splits into gross profit 79.3
+// and cost of revenue 20.7; gross profit splits into operating income 20.1 and operating costs 59.2.
+// The gaps between the bands (88.3, 38.4) are the chart's own, measured from the screenshot.
+const FLOW = ['M0 0H50V79.3H0z', 'M0 79.3C25 79.3 25 88.3 50 88.3V109C25 109 25 100 0 100z', 'M50 0H100V20.1H50z', 'M50 20.1C75 20.1 75 38.4 100 38.4V97.5C75 97.5 75 79.3 50 79.3z']
+const BARS = 'M0 0V100M50 0V79.3M50 88.3V109M100 0V20.1M100 38.4V97.5'
+const NODES = [[0, 0], [0, 79.3], [0, 100], [50, 0], [50, 79.3], [50, 88.3], [50, 109], [100, 0], [100, 20.1], [100, 38.4], [100, 97.5]]
+// Nydex's Results table as captured, sample prices. Its green and red, sampled from the same captures.
+const SCAN = [['GME', 'Long', '630.73', '+0.57%'], ['NFLX', 'Long', '568.79', '+0.39%'], ['SPY', 'Long', '214.90', '+0.03%'], ['AAPL', 'Short', '216.89', '0.00%'], ['TSLA', 'Short', '77.13', '\u22120.51%'], ['QCOM', 'Short', '148.22', '\u22120.76%']]
+const tone = (c: string) => (c[0] === '+' ? 'ny-up' : c[0] === '\u2212' ? 'ny-dn' : '')
+const at = (x: number, y: number) => `left: ${((x - VB[0]) / VB[2]) * 100}%; top: ${((y - VB[1]) / VB[3]) * 100}%`
+// The two slopes that match: the roof's left edge, (96, 14.42) to (120, 0), and the left arm's
+// underside, (0, 155.77) to (96, 98.08). Both rise 0.601 per unit across: 31.0 degrees.
+// An anchor: a hair of line with square caps. A zero-length one draws round in WebKit.
+const dot = (x: number, y: number) => `M${x - 0.005} ${y}h.01`
+const deg = (dx: number, dy: number) => Math.round((Math.atan2(dy, dx) * 180) / Math.PI)
+const SLOPE = deg(24, 14.42)
+if (SLOPE !== deg(96, 155.77 - 98.08)) throw new Error('Radix: the roof and the arm no longer share a slope')
+// An arc of radius r about a vertex, from the horizontal (dx 1 right, -1 left) to the slope (dy -1
+// up, 1 down, in SVG's y). The sweep is clockwise when the turn is (the cross product's sign).
+const arc = (x: number, y: number, r: number, dx: 1 | -1, dy: 1 | -1) => {
+  const a = (SLOPE * Math.PI) / 180
+  return `M${x + dx * r} ${y}A${r} ${r} 0 0 ${dx * dy > 0 ? 1 : 0} ${(x + dx * r * Math.cos(a)).toFixed(2)} ${(y + dy * r * Math.sin(a)).toFixed(2)}`
+}
+---
+<section class="pr" aria-labelledby="believes-h" data-pr>
+  <h2 id="believes-h">Principles</h2>
+  <p class="pr-intro">Good design respects the person using it. Three convictions guide&nbsp;my&nbsp;work.</p>
+  <ol class="pr-list">
+    <li class="pr-i">
+      <p class="pr-n">01</p>
+      <h3 class="pr-w"><Ending text="Function" /></h3>
+      <figure class="pr-fig" role="img" aria-label="Underline’s brief on Meta’s third quarter of 2026, redrawn. Its headline reads Sales grew fast while profit shrank, with profit shrank underlined in orange. Under it, revenue of $64.60B is up 26.1% and operating margin of 20.1% is down 20.0 points. A flow chart splits revenue into 79.3% gross profit and 20.7% cost of revenue, then gross profit into 20.1% operating income and 59.2% operating costs.">
+        <div class="pr-frame pr-bf">
+          <div class="bf" aria-hidden="true">
+            <p class="bf-k"><span>META · Q3 2026</span><span>C · 68 / 100</span></p>
+            <p class="bf-h">Sales grew fast<br />while <span class="bf-u">profit shrank.</span></p>
+            <div class="bf-s">
+              <p><span>Revenue</span><b>$64.60B</b><span>+26.1%</span></p>
+              <p><span>Op. margin</span><b>20.1%</b><span>−20.0&nbsp;pts</span></p>
+            </div>
+            <div class="bf-f">
+              <svg viewBox="0 0 100 109" preserveAspectRatio="none" focusable="false">
+                <g class="bf-w">{FLOW.map((d) => <path class="bf-b" d={d} />)}<path class="bf-bar" d={BARS} /></g>
+                {NODES.map(([x, y], i) => <g class="pc-pt" style={`--i: ${i}`}><path d={dot(x, y)} /><path class="h" d={dot(x, y)} /></g>)}
+              </svg>
+              <span class="bf-l" style="left: 4%; top: 36.4%">Gross profit<br />79.3%</span>
+              <span class="bf-l" style="left: 52.5%; top: 9.2%">Op. income 20.1%</span>
+              <span class="bf-l" style="left: 52.5%; top: 57%">Op. costs<br />59.2%</span>
+            </div>
+          </div>
+        </div>
+        <p class="pr-cap"><span class="f">Fig. 01</span> Underline’s Meta Q3 2026 brief leads with the main takeaway, with the two supporting figures right below it.</p>
+      </figure>
+      <div class="pr-t"><p>Functional design answers a reader’s questions before they have to hunt. An investor checking a filing in Underline, or a family looking up service times at Grace One Church, should find what they came for right away.</p>
+      <p>I&nbsp;hold graphic design to a measurable outcome, not just a good look. My two campaigns for University Recreation at UNC&nbsp;Charlotte reached 36,000 students and staff and earned about 250,000 impressions, and a client’s apparel line I&nbsp;designed brought in over $4,000.</p></div>
+    </li>
+    <li class="pr-i">
+      <p class="pr-n">02</p>
+      <h3 class="pr-w"><Ending text="Intention" /></h3>
+      <figure class="pr-fig" role="img" aria-label="Nydex’s scan results on sample prices: six tickers with bias, entry and change. The change column is selected. It is the only color in the table: gains in green, losses in red, and AAPL, flat at 0.00%, in ink.">
+        <div class="pr-frame pr-ny">
+          <div class="ny" aria-hidden="true">
+            {['Ticker', 'Bias', 'Entry', 'Chg'].map((h, j) => <span class="ny-c ny-th" style={`grid-area: 1 / ${j + 1}`}>{h}</span>)}
+            {SCAN.flatMap((row, r) => row.map((c, j) => <span class:list={['ny-c', j === 3 && tone(c)]} style={`--r: ${r}; grid-area: ${r + 2} / ${j + 1}`}>{c}</span>))}
+            <span class="ny-col"><i></i><i></i><i></i><i></i></span>
+          </div>
+        </div>
+        <p class="pr-cap"><span class="f">Fig. 02</span> Nydex scan results on sample prices: green and red mark gain and loss alone, so an unchanged AAPL stays plain ink.</p>
+      </figure>
+      <p class="pr-t">Every point, line, and color has to earn its place by helping the person on the other side of the screen. If an element adds noise without clarity, I cut it. My Christian faith shapes that same intentional habit: I treat each project as stewardship, with honest communication toward clients and real care for the people who will live with the finished work.</p>
+    </li>
+    <li class="pr-i">
+      <p class="pr-n">03</p>
+      <h3 class="pr-w"><Ending text="Precision" /></h3>
+      <figure class="pr-fig" role="img" aria-label={`The Radix Church mark in outline, its ${radix.count} anchor points marked. A mirror line runs down its centre; it is 240 units wide and its stem 48, a fifth of that; the roof and the undersides of both arms rise at the same ${SLOPE} degree slope.`}>
+        <div class="pr-frame pr-pc">
+          <svg viewBox={VB.join(' ')} aria-hidden="true" focusable="false">
+            <path class="pc-axis" d={`M120 ${VB[1] + 8}V${VB[1] + VB[3] - 60}`} />
+            <path class="pc-dim" d="M0 334H240M0 326v16M240 326v16M96 312H144M96 306v12M144 306v12" />
+            <path class="pc-ang" d={`M120 0H88${arc(120, 0, 22, -1, 1)}M0 155.77H52${arc(0, 155.77, 40, 1, -1)}M240 155.77H188${arc(240, 155.77, 40, -1, -1)}`} />
+            {radix.paths.map((d) => <path class="pc-line" d={d} pathLength="1" />)}
+            {pts.map(([x, y], i) => <g class="pc-pt" style={`--i: ${i}`}><path d={dot(x, y)} /><path class="h" d={dot(x, y)} /></g>)}
+          </svg>
+          <span class="pc-l pc-w" style={at(120, 334)}>240</span>
+          <span class="pc-l pc-s" style={at(150, 312)}>48</span>
+          <span class="pc-l pc-a" style={at(72, -12)}>{SLOPE}°</span>
+          <span class="pc-l pc-a" style={at(62, 166)}>{SLOPE}°</span>
+          <span class="pc-l pc-a" style={at(178, 166)}>{SLOPE}°</span>
+        </div>
+        <p class="pr-cap"><span class="f">Fig. 03</span> Radix Church mark: mirrored across a center line, the stem set to one-fifth of its 240 width, with roof and arms locked to a {SLOPE}-degree slope.</p>
+      </figure>
+      <p class="pr-t">Every deliverable follows precise rules I can repeat, from a React web app to a screen-printed shirt. Grids, tokens, and exact anchor points come first so each visual choice rests on something measurable.</p>
+    </li>
+  </ol>
+</section>
+
+<style>
+  /* A section like the page's others (a rule, 48 px either side, the head on the first six columns and
+     the words beside it on the head's first baseline: About reformat, 4 December; the intro sat under the
+     head before), and the principles take the full width beneath, three across from 900 px. The intro
+     starts on the ninth column, the second principle's edge (QA: on the eighth it met no edge below). */
+  .pr { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); column-gap: var(--g); align-items: baseline; padding-block: 48px; margin-top: 48px; border-top: 1px solid var(--carbon); }
+  .pr ~ :global(.prose) { padding-top: 0; } /* ~, not +: the component's script stands between them, so + never matched and the record sat 168 px under the principles, not 96 */
+  .pr > h2 { grid-column: 1 / 7; font: 400 round(down, min(var(--t-head), 100vw / 6), 4px)/1.1 var(--display); letter-spacing: var(--tr-endless); }
+  .pr-intro { grid-column: 9 / 23; max-width: 33em; font-size: 1.25rem; line-height: 2rem; color: var(--graphite); text-wrap: pretty; }
+  .pr-list { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--g); margin-top: 48px; }
+  .pr-i { container-type: inline-size; display: flex; flex-direction: column; padding-top: 16px; border-top: 1px solid var(--carbon); }
+  .pr-n { font: 400 0.875rem/1.25rem var(--mono); font-variant-numeric: tabular-nums; color: var(--graphite); }
+  .pr-w { margin-top: 24px; font: 400 round(down, min(var(--t-head-s), 100cqw / 4.6), 4px)/1.1 var(--display); /* a step under the section's h2 at every width (Part 12: 48 over a 32 h2 at 390) */ line-height: round(1.1em, 4px); letter-spacing: var(--tr-endless); }
+  /* A flex column: the frame holds no in-flow box, so in block flow the caption's margin fell through it. */
+  .pr-fig { display: flex; flex-direction: column; margin-top: 32px; }
+  .pr-t { margin-top: 24px; max-width: var(--measure); font-size: 1.25rem; line-height: 2rem; color: var(--graphite); } /* the site's prose step, 20/32 graphite (Part 13: 16/24 in ink) */
+  .pr-t > p + p { margin-top: 16px; } /* Function runs two paragraphs in one block, so the 768 grid keeps them in one cell */
+  .pr-cap { margin-top: 12px; font-size: 0.875rem; line-height: 1.25rem; color: var(--graphite); }
+  .pr-cap .f { font-variant-numeric: tabular-nums; margin-right: 8px; } /* as a case's caption: Fig. 01, in Geist (Part 12) */
+
+  /* The frame: square, square-cornered, stone. Everything in it is sized by the frame (cqi), with
+     14 px the floor for any text. clip, not hidden: the square is a minimum, so at 200% reading size
+     it grows to hold its content. */
+  .pr-frame { position: relative; aspect-ratio: 1; overflow: clip; background: var(--mat); container-type: inline-size; }
+
+  /* Fig. 1 and 2 are set like an image of the screen: sizes follow the frame (cqi) with a 14 px floor
+     and never the reading size, so the composition holds at 200%. */
+  .bf, .ny { position: absolute; inset: 0; padding: 7cqi; font: 400 max(14px, 3.5cqi)/1.3 var(--mono); font-variant-numeric: tabular-nums; }
+  .bf { display: flex; flex-direction: column; gap: max(10px, 3.5cqi); }
+  .bf-k { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
+  .bf-h { font: 400 max(21px, 8.1cqi)/1.08 var(--display); letter-spacing: var(--tr-endless); white-space: nowrap; }
+  .bf-u { padding-bottom: 0.06em; background: linear-gradient(var(--signal), var(--signal)) no-repeat 0 100% / 100% max(2px, 0.08em); }
+  .bf-s { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; padding-block: max(6px, 2cqi); border-block: 1px solid var(--carbon); }
+  /* Label over the figure and its change, on one baseline; a change that does not fit beside its figure
+     drops whole under it, so both figures keep one baseline (QA, 4 December: "pts" fell to a line of its
+     own and lifted 20.1% 8 px over $64.60B). */
+  .bf-s p { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: max(6px, 1.6cqi); }
+  .bf-s p > span:first-child { flex-basis: 100%; color: var(--graphite); }
+  .bf-s b { font: 400 max(17px, 5.4cqi)/1.2 var(--display); letter-spacing: var(--tr-endless); }
+  .bf-f { position: relative; flex: 1; min-height: 0; }
+  .bf-f svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .bf-l { position: absolute; translate: 0 -50%; white-space: nowrap; }
+  @container (max-width: 339px) { .bf-l { display: none; } } /* a three-across frame: the chart alone */
+  .bf-b { fill: none; stroke: var(--carbon); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+  .bf-bar { fill: none; stroke: var(--carbon); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+
+  .ny { display: grid; grid-template-columns: 1.05fr 0.95fr 1fr 1.1fr; grid-template-rows: repeat(7, minmax(0, 1fr)); }
+  .ny-c { display: flex; align-items: center; border-top: 1px solid var(--carbon); white-space: nowrap; }
+  .ny-c:nth-child(4n + 3), .ny-c:nth-child(4n) { justify-content: flex-end; }
+  .ny-c:nth-child(4n), .ny-c:nth-child(4n + 3) { padding-right: max(8px, 2.5cqi); }
+  .ny-th { border-top: 0; color: var(--graphite); }
+  .ny-up { color: #067647; }
+  .ny-dn { color: #B42318; }
+  /* The selected column: a dashed box with Illustrator's four hollow corners. */
+  .ny-col { grid-area: 1 / 4 / -1 / 5; position: relative; outline: 1px dashed var(--graphite); outline-offset: -1px; pointer-events: none; }
+  .ny-col i { position: absolute; box-sizing: border-box; width: 9px; height: 9px; margin: -4px 0 0 -4px; background: var(--mat); border: 1px solid var(--carbon); } /* centred on the dashed line, which runs 0.5 px inside the box */
+  .ny-col i:nth-child(1) { top: 0; left: 0; }
+  .ny-col i:nth-child(2) { top: 0; left: 100%; margin-left: -5px; }
+  .ny-col i:nth-child(3) { top: 100%; left: 0; margin-top: -5px; }
+  .ny-col i:nth-child(4) { top: 100%; left: 100%; margin: -5px 0 0 -5px; }
+
+  /* 03 Precision: the mark in outline, its anchor points, its mirror line, two measures and one slope. */
+  .pr-pc svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .pc-line { fill: none; stroke: var(--carbon); stroke-width: 1.5; stroke-linejoin: miter; }
+  .pc-axis, .pc-dim, .pc-ang { fill: none; stroke: var(--graphite); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+  .pc-axis { stroke-dasharray: 6 4; }
+  /* Hollow squares, as Illustrator draws a point not selected. */
+  .pc-pt path { fill: none; stroke: var(--carbon); stroke-width: 9px; stroke-linecap: square; vector-effect: non-scaling-stroke; }
+  .pc-pt .h { stroke: var(--mat); stroke-width: 7px; }
+  .pc-l { position: absolute; translate: -50% -50%; padding: 0 4px; background: var(--mat); font: 400 max(14px, 3.24cqi)/1.43 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; } /* follows the frame, as Fig. 1 and 2: at 200% reading size rem labels sat on the mark */
+  .pc-a { padding: 0; background: none; }
+  .pc-s { translate: 0 -50%; padding: 0; } /* beside its dimension, so it never meets 240's */
+  /* A pointer resting on the frame selects the mark, as Illustrator would: every anchor point fills
+     orange and the guides go to full ink. Nothing to click; the cursor stays an arrow. */
+  .pc-pt .h, .pc-axis, .pc-dim, .pc-ang { transition: stroke 160ms var(--ease); }
+  @media (hover: hover) {
+    .pr-pc:hover .pc-pt path { stroke: var(--signal); }
+    .pr-pc:hover :is(.pc-axis, .pc-dim, .pc-ang) { stroke: var(--carbon); }
+  }
+
+  /* Motion: html.motion only (site.js; never under reduced motion). Each part animates from its
+     starting look to its resting one, held at the start until the frame enters view (.in). */
+  @keyframes pr-pop { from { scale: 0; } }
+  @keyframes pr-reach { from { scale: 0 1; } }
+  @keyframes pr-drop { from { scale: 1 0; } }
+  @keyframes pr-show { from { opacity: 0; } }
+  @keyframes pr-wipe { from { clip-path: inset(-8px 100% -8px -8px); } to { clip-path: inset(-8px -8px -8px -8px); } }
+  @keyframes pr-under { from { background-size: 0 max(2px, 0.08em); } }
+  @keyframes pr-tone { from { color: var(--carbon); } }
+  @keyframes pr-draw { from { stroke-dashoffset: 1; } }
+  :global(html.motion) .pr-fig :is(.bf-k, .bf-h, .bf-u, .bf-s, .bf-w, .bf-l, .ny-c, .ny-col, .pc-pt, .pc-axis, .pc-dim, .pc-ang, .pc-l) { animation: 300ms var(--ease) both paused; }
+  :global(html.motion) .pr-fig.in :is(.bf-k, .bf-h, .bf-u, .bf-s, .bf-w, .bf-l, .ny-c, .ny-col, .pc-line, .pc-pt, .pc-axis, .pc-dim, .pc-ang, .pc-l) { animation-play-state: running; }
+  /* Function: the brief sets itself top to bottom, the chart runs left to right, and the answer's underline lands last. */
+  :global(html.motion) .pr-fig :is(.bf-k, .bf-h) { animation-name: pr-show; }
+  :global(html.motion) .pr-fig .bf-h { animation-delay: 120ms; }
+  :global(html.motion) .pr-fig .bf-s { animation-name: pr-show; animation-delay: 320ms; }
+  :global(html.motion) .pr-fig .bf-w { animation-name: pr-wipe; animation-duration: 600ms; animation-delay: 480ms; }
+  :global(html.motion) .pr-fig .bf-l { animation-name: pr-show; animation-delay: 950ms; }
+  :global(html.motion) .pr-fig .bf-u { animation-name: pr-under; animation-duration: 420ms; animation-delay: 1150ms; }
+  /* Intention: the table arrives in ink, the column is selected, and only its gains and losses take color. */
+  :global(html.motion) .pr-fig .ny-c { animation-name: pr-show; animation-duration: 200ms; animation-delay: calc(80ms + var(--r, -1) * 55ms + 55ms); }
+  :global(html.motion) .pr-fig .ny-col { transform-origin: top; animation-name: pr-drop; animation-duration: 420ms; animation-delay: 560ms; }
+  :global(html.motion) .pr-fig :is(.ny-up, .ny-dn) { animation-name: pr-show, pr-tone; animation-duration: 200ms, 260ms; animation-delay: calc(80ms + var(--r) * 55ms + 55ms), calc(1000ms + var(--r) * 70ms); }
+  :global(html.motion) .pr-fig .pc-line { stroke-dasharray: 1; animation: pr-draw 500ms var(--ease) both paused; }
+  :global(html.motion) .pr-fig .pc-pt { animation-name: pr-show; animation-duration: 120ms; animation-delay: calc(250ms + var(--i) * 28ms); }
+  :global(html.motion) .pr-fig .bf-f .pc-pt { animation-delay: calc(760ms + var(--i) * 28ms); }
+  :global(html.motion) .pr-fig .pc-axis { transform-origin: top; transform-box: fill-box; animation-name: pr-drop; animation-duration: 500ms; animation-delay: 550ms; }
+  :global(html.motion) .pr-fig .pc-dim { transform-origin: center; transform-box: fill-box; animation-name: pr-reach; animation-delay: 800ms; }
+  :global(html.motion) .pr-fig .pc-ang { animation-name: pr-show; animation-delay: 900ms; }
+  :global(html.motion) .pr-fig .pc-l { animation-name: pr-show; animation-delay: 1000ms; animation-duration: 250ms; }
+
+  /* 900 to 1279: still three across, the frames a little smaller. Under 900: one column. */
+  /* Under 900 the three are a sideways strip, one principle a panel, the next one cut at its start to
+     show there is more (Thomas, 4 December: "for mobile refactor principles section"; they stood about
+     2,800 px tall on a phone). His rule for phone scrollers (21 November): x only, so a vertical drag
+     scrolls the page (overflow auto hidden, never touch-action), no chaining into Back, one panel a
+     swipe; the pattern of the case pages' rows of phones (.plate .shots.many). The intro stays above. */
+  @media (max-width: 899px) {
+    .pr { display: block; margin-top: 48px; }
+    .pr-intro { margin-top: 16px; }
+    .pr-list { display: flex; gap: var(--g); margin-top: 32px; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .pr-list::-webkit-scrollbar { display: none; }
+    .pr-list:focus-visible { outline: 2px solid var(--carbon); outline-offset: 4px; } /* a tab stop only while it scrolls (the script) */
+    .pr-i { flex: 0 0 84%; scroll-snap-align: start; scroll-snap-stop: always; }
+    .pr-w { font-size: round(down, min(var(--t-head-s), 100cqw / 4.6), 4px); }
+  }
+  /* Three columns share four rows (subgrid): number, word, figure with its caption, text. The longest
+     caption sets the figure row, so every text starts on one line (QA, 5 December: a third caption line
+     set Intention's or Integrity's text 20 px low at 900 to 1100 and 1366 to 1536; a fixed caption height
+     could not follow the line count). */
+  /* A subgrid cannot be a size container (layout containment), so from 900 the list is the container
+     and the word is sized by a third of it, less the gutters: the same width the item measured. */
+  @media (min-width: 900px) {
+    .pr-list { container-type: inline-size; grid-template-rows: repeat(4, auto); }
+    .pr-i { container-type: normal; grid-row: span 4; display: grid; grid-template-rows: subgrid; }
+    .pr-w { font-size: round(down, min(var(--t-head-s), (100cqw - 2 * var(--g)) / 3 / 4.6), 4px); }
+  }
+  /* A tablet: the figure on the left half, the number, word and text beside it. */
+  @media (min-width: 600px) and (max-width: 899px) {
+    .pr-i { display: grid; grid-template: auto auto 1fr / repeat(2, minmax(0, 1fr)); column-gap: var(--g); }
+    .pr-i > * { grid-column: 2; }
+    .pr-i > .pr-fig { grid-area: 1 / 1 / -1 / 2; margin-top: 0; }
+  }
+</style>
+
+<script>
+  // Under 900 the list scrolls sideways: while it does, it takes a tab stop and a name, so the keys
+  // (arrows) can move it; on a desktop it is a plain list again.
+  const strip = document.querySelector<HTMLElement>('[data-pr] .pr-list')
+  if (strip) {
+    const tab = () => { if (strip.scrollWidth > strip.clientWidth + 1) { strip.tabIndex = 0; strip.setAttribute('aria-label', 'Principles, scrolls sideways') } else { strip.removeAttribute('tabindex'); strip.removeAttribute('aria-label') } }
+    tab(); new ResizeObserver(tab).observe(strip)
+  }
+  // Play each demonstration once as its frame comes into view; a pointer resting on it plays it again.
+  // Nothing here runs under reduced motion: the CSS animations exist only under html.motion.
+  const figs = [...document.querySelectorAll<HTMLElement>('[data-pr] .pr-fig')]
+  if (document.documentElement.classList.contains('motion')) {
+    const go = (f: HTMLElement) => f.classList.add('in')
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { go(e.target as HTMLElement); io.unobserve(e.target) } }, { threshold: 0.5 })
+      figs.forEach((f) => io.observe(f))
+    } else figs.forEach(go)
+    for (const f of figs) {
+      f.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse' || !f.classList.contains('in')) return
+        const all = f.getAnimations({ subtree: true })
+        if (all.some((a) => a.playState === 'running')) return
+        for (const a of all) { a.cancel(); a.play() }
+      })
+    }
+  }
+</script>

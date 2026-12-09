@@ -1,0 +1,5 @@
+Anybody © 2020 The Anybody Project Authors (github.com/Etcetera-Type-Co/Anybody). SIL OFL 1.1.
+Format 1452 by Frank Adebiaye and Anton Moglia, Velvetyne Type Foundry. SIL OFL 1.1.
+Mourier © 1971 Eric Mourier, digitised by Sébastien Hayez with Alexander Kondratenko and
+Ariel Martín Pérez, Velvetyne Type Foundry. SIL OFL 1.1. Used for one graphic, the fiducial plate.
+Cutaway kit by Nyxera0x (github.com/Nyxera0x/cutaway), MIT. three.js, MIT.

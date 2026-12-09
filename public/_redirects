@@ -1,0 +1,30 @@
+# No resume page (Thomas, 1 November). Links already sent out to /resume land on About's resume
+# link, under the lede.
+/resume /about#resume-h 301
+# The live site's privacy page folds into the Terms of Service (Thomas, 3 November).
+/privacy /terms-of-service#privacy 301
+/terms /terms-of-service 301
+# Spirit of Joy left the projects (Thomas, 4 November); its marks stay on /logos and in One-offs.
+/projects/spirit-of-joy /work 301
+# Connect became Contact (Thomas, 4 November).
+/connect /contact 301
+# The OperationsHERO deck moved onto its case page (Studies, 20 November).
+/projects/operationshero/deck /projects/operationshero#slide-1 301
+# Starship became Farhold (Thomas, 23 November).
+/websites/starship /websites/farhold 301
+/websites/starship/ /websites/farhold 301
+/websites/starship/live /websites/farhold/live/ 301
+/websites/starship/live/* /websites/farhold/live/:splat 301
+/clips/starship-tour.mp4 /clips/farhold-tour.mp4 301
+/clips/starship-jump.mp4 /clips/farhold-jump.mp4 301
+/clips/starship-footer.mp4 /clips/farhold-footer.mp4 301
+# One Work page (staff teardown, 3 December): the three indexes fold into it.
+/projects /work 301
+/projects/ /work 301
+/studies /work 301
+/studies/ /work 301
+/websites /work 301
+/websites/ /work 301
+# Off the site (staff teardown, 3 December). Data and assets stay; UNPUBLISHED in src/data/projects.ts.
+/projects/lumen /work 301
+/studies/paula-scher-zine /work 301

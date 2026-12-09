@@ -1,0 +1,63 @@
+---
+// Contents on a long page (Thomas, 7 November; glass, 10 November): numbered links to each section's
+// heading, in one glass capsule that stays under the bar while the page scrolls beneath it. The
+// section in view is marked; on a narrow window the capsule scrolls sideways and keeps the marked
+// link in sight.
+interface Props { items: [id: string, label: string][] }
+const { items } = Astro.props
+---
+<nav class="toc" aria-label="Contents">
+  <div class="toc-s"><ol>{items.map(([id, label], i) => <li><a href={`#${id}`}><span class="num">{String(i + 1).padStart(2, '0')}</span>{label}</a></li>)}</ol></div>
+</nav>
+<script>
+  const toc = document.querySelector<HTMLElement>('nav.toc')
+  const list = toc?.querySelector<HTMLElement>('.toc-s') // scrolls; the ol inside keeps its full width for the sliding lens
+  if (toc && list) {
+    const links = [...toc.querySelectorAll<HTMLAnchorElement>('a')]
+    const heads = links.map((a) => document.getElementById(a.hash.slice(1)))
+    let on = -1
+    const mark = () => {
+      // The section whose heading last passed under the bar and the capsule. A jump parks a heading at
+      // 168 (html's 128 px scroll-padding plus its 40 px scroll-margin), so the line sits below that.
+      let i = -1
+      heads.forEach((h, k) => { if (h && h.getBoundingClientRect().top < 200) i = k })
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) i = links.length - 1
+      if (i === on) return
+      on = i
+      links.forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')))
+      const a = links[i]
+      if (a) list.scrollTo({ left: a.offsetLeft - (list.clientWidth - a.offsetWidth) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    }
+    // A row too long for the capsule ends on a label cut mid-word, which says there is more (Thomas's
+    // rule for sideways rows). The capsule keeps its width on the column; the labels' side padding
+    // (14 px, kept within 8-22; where none cuts a word the row stays as it is) moves the cut a quarter to three quarters into a label's words, past its number. ponytail: share of the label's
+    // width, not its glyphs, so a cut can still land on a word space; measured once and on resize.
+    const cut = () => {
+      list.style.removeProperty('--tp')
+      const W = list.clientWidth
+      if (list.scrollWidth <= W) return
+      const G = parseFloat(getComputedStyle(list.firstElementChild!).columnGap) || 0, tw = links.map((a) => a.offsetWidth - 28)
+      // Where each label's words start: past its number and the 6 px gap.
+      const lead = links.map((a) => (a.querySelector('span')?.offsetWidth ?? -6) + 6)
+      let best = 14, gap = Infinity, sum = 0
+      tw.forEach((w, j) => {
+        for (let k = 5; k <= 15; k++) {
+          const f = k / 20 // whole steps: adding 0.05 ten times overshoots 0.75 and skipped it
+          const p = (W - lead[j] - f * (w - lead[j]) - sum - j * G) / (2 * j + 1)
+          if (j && p >= 8 && p <= 22 && Math.abs(p - 14) < gap) { best = p; gap = Math.abs(p - 14) }
+        }
+        sum += w
+      })
+      list.style.setProperty('--tp', `${best.toFixed(2)}px`)
+    }
+    cut(); document.fonts.ready.then(cut); addEventListener('resize', cut) // again once Geist is in: the fallback face measures wider or narrower
+    // The phone's bottom capsule (glass.css): away until the reader is past its place, and over the footer.
+    const slot = document.createElement('i'), foot = document.querySelector('footer')
+    slot.setAttribute('aria-hidden', 'true'); toc.before(slot)
+    let low = false
+    const place = () => toc.classList.toggle('away', slot.getBoundingClientRect().top > 64 || low)
+    if (foot) new IntersectionObserver(([e]) => { low = e.isIntersecting; place() }).observe(foot)
+    addEventListener('scroll', () => { mark(); place() }, { passive: true })
+    mark(); place()
+  }
+</script>

@@ -1,0 +1,123 @@
+---
+import { hang, head, keep, whole } from '../../lib/text'
+import Base from '../../layouts/Base.astro'
+import Ending from '../../components/Ending.astro'
+import Arrow from '../../components/Arrow.astro'
+import Frame from '../../components/Frame.astro'
+import Deck from '../../components/Deck.astro'
+import Zine from '../../components/Zine.astro'
+import Contents from '../../components/Contents.astro'
+import Next from '../../components/Next.astro'
+import { STUDIES, STUDY } from '../../data/studies'
+import { TOP, num } from '../../data/projects'
+import { SITE } from '../../data/site'
+import { plate, SIZES } from '../../lib/img'
+import '../../styles/study.css'
+
+// A study (spec 4): a case page's head, lede and facts, then the work in blocks, little text. Films are
+// the case page's plates, copied; decks and the zine are their own components. A foot leads to the
+// study before and after: this tier is built for browsing, unlike the cases (Thomas, 1 November). With
+// two studies published the one before is the one after, so only Next shows; three are back since
+// 4 December.
+export function getStaticPaths() {
+  return STUDIES.map((s) => ({ params: { slug: s.slug } }))
+}
+const s = STUDY[Astro.params.slug!]
+const i = STUDIES.indexOf(s)
+
+const visit: [string, string][] = s.links ?? []
+const KEYS = ['Role', 'Year', 'Made with', 'For']
+
+// Each film plate's still, measured once. Figures number on through the page.
+let fig = 0
+const blocks = await Promise.all(s.blocks.map(async (b) => {
+  if (b.kind === 'live') throw new Error(`Study ${s.slug}: the live block is typed but not built yet`)
+  if (b.kind !== 'films') return { b, plates: [] }
+  return { b, plates: await Promise.all(b.plates.map(async (pl) => ({ ...pl, n: ++fig, pic: await plate(pl.shots[0].src) }))) }
+}))
+// The first screen shows the work beside the lede, as a case's does (Part 12): a study that opens on a
+// film takes that film as its hero, so it leaves the run and the figures number from the next plate.
+const lead = blocks[0]?.b.kind === 'films' && blocks[0].plates.length ? blocks[0].plates.shift()! : undefined
+if (lead) blocks.forEach((x) => x.plates.forEach((pl) => (pl.n -= 1)))
+// Its claim, as a case's (Part 13): studies have no claim field, so their line, a sentence.
+const claim = /[.?!]$/.test(s.line) ? s.line : `${s.line}.`
+const ar = (p: { width: number; height: number }) => (p.width / p.height).toFixed(4)
+// A pair shows two films to a row from 900 px: each two plates get their own gallery, so the row
+// breaks after the second (a .plate.pair grows from no width, and four would share one row). With an
+// odd count the first plate leads alone, full width.
+const rows = <T,>(xs: T[], pair?: boolean): T[][] => {
+  if (!pair) return xs.length ? [xs] : [] // a text block has no plates and no gallery
+  const lead = xs.length % 2 ? [xs.slice(0, 1)] : []
+  const rest = xs.slice(lead.length)
+  return [...lead, ...rest.flatMap((_, k) => (k % 2 ? [] : [rest.slice(k, k + 2)]))]
+}
+const firstMedia = s.blocks.findIndex((b) => b.kind !== 'films' || b.plates.length > 0)
+// Contents, as on a case (after the demo, 3 December): the top, then each block with a heading, each by
+// its short label (Tab in projects.ts).
+const untabbed = s.blocks.filter((b) => b.h && !b.tab).map((b) => b.id)
+if (untabbed.length) throw new Error(`Study ${s.slug}: give ${untabbed.join(', ')} a tab (its Contents label)`)
+const parts: [string, string][] = [...(s.top ? [['part-why', 'Overview'] as [string, string]] : []), ...s.blocks.filter((b) => b.h).map((b): [string, string] => [b.id, b.tab!])]
+
+// Copy carries no-break spaces and word joiners to steer line breaks; text that leaves the page (title,
+// meta, JSON-LD) gets plain spaces and no joiners.
+const plain = (t: string) => t.replace(/\u00a0|\n+/g, ' ')
+const url = `${SITE}/studies/${s.slug}`
+const work = {
+  '@type': 'CreativeWork',
+  '@id': `${url}#work`,
+  name: plain(s.name),
+  headline: plain(s.line),
+  description: plain(s.lede),
+  url,
+  dateCreated: s.facts[1].slice(0, 4),
+  creator: { '@id': `${SITE}/#thomas` },
+  isPartOf: { '@id': `${SITE}/#site` },
+}
+---
+<Base title={plain(s.title)} description={plain(s.description)} kind="page" page="study" image={s.cover} graph={[work]}>
+  <article class="w case study">
+    <header class="case-head">
+      <p class="crumb"><a class="up" href="/work"><Arrow back /><span>Work</span></a><span class="num">{num(s.slug)}</span></p>
+      <h1 class="title" data-optical="side bearing"><span class="t"><Ending text={s.name} /></span></h1>
+    </header>
+    <div class:list={[lead ? 'case-top' : 'study-top']}>
+      {lead && <figure class="hero"><Frame pic={lead.pic} alt={lead.shots[0].alt} sizes={SIZES.hero} ratio="3 / 2" video={lead.shots[0].video} lazy={false} plain /></figure>}
+      {lead ? <div class="about"><p class="claim">{claim}</p>{s.lede.split('\n\n').map((t) => <p class="lede">{keep(t)}</p>)}{visit.length > 0 && <ul class="visit">{visit.map(([text, href], k) => <li>{href.startsWith('/') || href.startsWith('#')
+        ? <a class={k ? 'rule' : 'button'} href={href}>{text}<Arrow /></a>
+        : <a class={k ? 'rule' : 'button'} href={href} target="_blank" rel="noopener">{text}<Arrow out /><span class="sr"> (opens in a new tab)</span></a>}</li>)}</ul>}</div> : s.lede.split('\n\n').map((t) => <p class="lede">{keep(t)}</p>)}
+      {!lead && visit.length > 0 && <ul class="visit">{visit.map(([text, href], k) => <li>{href.startsWith('/') || href.startsWith('#')
+        ? <a class={k ? 'rule' : 'button'} href={href}>{text}<Arrow /></a>
+        : <a class={k ? 'rule' : 'button'} href={href} target="_blank" rel="noopener">{text}<Arrow out /><span class="sr"> (opens in a new tab)</span></a>}</li>)}</ul>}
+    </div>
+    <dl class="case-facts">{s.facts.map((v, k) => <div><dt>{KEYS[k]}</dt><dd>{whole(v)}</dd></div>)}</dl>
+    {s.top && <dl class="case-sum" id="part-why">{TOP.map(([k, l]) => <div><dt>{l}</dt><dd>{keep(s.top![k])}</dd></div>)}</dl>}
+    {parts.length >= 3 && <Contents items={parts} />}
+
+    {blocks.filter(({ b, plates }) => b.h || b.p || plates.length || b.kind !== 'films').map(({ b, plates }, k) => {
+      const Tag = b.h ? 'section' : 'div'
+      return (
+        <Tag class:list={['cp', 'wide', !b.h && 'cont']} aria-labelledby={b.h ? b.id : undefined}>
+          {b.h && <h2 class="cp-h" style={hang(b.h)} data-optical="side bearing" id={b.id}>{head(b.h)}</h2>}
+          {b.p && <div class="st-p">{b.p.split('\n\n').map((t) => <p>{t}</p>)}</div>}
+          {b.kind === 'films' && rows(plates, b.pair).map((row) => (
+            <div class="gallery">
+              {row.map((pl) => (
+                <figure class:list={['plate', row.length === 2 && b.pair ? 'pair' : 'full', pl.bleed && 'bleed']} style={row.length === 2 && b.pair ? `--fr: ${ar(pl.pic)}; --l: 0; --mar: ${ar(pl.pic)}` : undefined}>
+                  <div class="shots one">
+                    <span class="shot" style={`--ar: ${ar(pl.pic)}`}><Frame pic={pl.pic} alt={pl.shots[0].alt} sizes={row.length === 2 && b.pair ? '(min-width: 900px) 46vw, 100vw' : '(min-width: 900px) 92vw, 100vw'} video={pl.shots[0].video} film={pl.shots[0].film} plain /></span>
+                  </div>
+                  <figcaption><span class="num">Fig. {String(pl.n).padStart(2, '0')}</span> <span>{pl.caption}</span></figcaption>
+                </figure>
+              ))}
+            </div>
+          ))}
+          {b.kind === 'deck' && <div class="st-body"><Deck slides={b.slides} title={b.title} id={b.id} eager={k === firstMedia} /></div>}
+          {b.kind === 'zine' && <div class="st-body"><Zine title={b.title} leaves={b.leaves} spreads={b.spreads} /></div>}
+        </Tag>
+      )
+    })}
+
+    <Next slug={s.slug} />
+  </article>
+</Base>
+

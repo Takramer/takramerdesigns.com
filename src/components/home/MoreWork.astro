@@ -1,0 +1,107 @@
+---
+import Arrow from '../Arrow.astro'
+import Card from '../Card.astro'
+import { STUDIES } from '../../data/studies'
+import { WEBSITES } from '../../data/websites'
+import { FLAGSHIPS } from '../../data/projects'
+import { mark, PICKS } from '../../lib/marks'
+import { thumb } from '../../lib/img'
+
+// Home's second band (Option B, 22 November; back on 4 December), /work's ruled row (site.css, .br):
+// rows by weight for a hiring manager, Studies, Websites, Logos, each a name and one line. Thomas, on
+// his phone (5 December): "Having this many links grouped is terrible ux". So no text links in a row:
+// each item is one card, its picture the link and its name right under it (/work's caption name), so
+// the two read as one. One "All work" link closes the band. A film's Pause can't sit inside the link,
+// so it lies over the card in a box the picture's size, as on /work (.clip-li; site.js finds it there).
+// Studies: each study's card film (Uber's widget wall at card size, Part 17), else its lead film or slide (Megapack's cover); the
+// Robinhood study is a flagship. Websites and one-offs: Farhold's jump film and the Polar Plunge shirt, which opens its
+// tile on /one-offs (Thomas, 5 December, on Farhold alone on a wide plate: "this looks dumb maybe its
+// show 2 on desktop and maybe tablet and only 1 on mobile or maybe also including some one offs").
+// Every item row holds two cards of one size from 600, one a row on a phone; no row has one card.
+// Logos: the six client marks on one stone sheet across both columns (Thomas, 4 December: "there
+// shouldnt be a break in home logos component"), one link to /logos.
+const w = WEBSITES[0]
+const rest = STUDIES.filter((s) => !FLAGSHIPS.some(([f]) => f === s.slug)).slice(0, 2)
+const ROWS = [
+  { h: 'Studies', line: 'Concepts for Uber and Tesla, not affiliated with\u00a0either', items: await Promise.all(rest.map(async (s) => {
+    const b = s.blocks[0]
+    const shot = s.card ? { src: s.card.pic, video: s.card.video } : b.kind === 'films' ? b.plates[0].shots[0] as { src: string; video?: string } : { src: s.cover }
+    return { href: `/studies/${s.slug}`, name: s.name, video: shot.video, t: await thumb(shot.src) }
+  })) },
+  // The line joins Farhold's ("a 3D shipyard") and /one-offs' own ("too small for a case study").
+  { h: 'Websites and one-offs', line: `${w.name}, a 3D shipyard, and pieces too small for a case\u00a0study`, items: [
+    { href: `/websites/${w.slug}`, name: w.name, video: w.card?.video, t: await thumb(w.card?.pic ?? w.file) }, // the footer's jump, cut to the page (Part 17)
+    // ponytail: the one-off by hand, as /work's picks; its tile id on /one-offs is its set's slug.
+    { href: '/one-offs#oo-polar-plunge', name: 'Polar Plunge: Finisher Shirt', video: undefined, t: await thumb('covers/polar-plunge.jpg') } // the shirt cut to 3:2 on its print (Part 13),
+  ] },
+]
+const marks = PICKS.map(([slug, name]) => ({ name, slug, ...mark(slug) }))
+// One card is half the row's picture area from 600 (the area is 17 of 24 columns from 900), the
+// column's width on a phone; its picture is 0.88 of the card (the shared card, Part 12).
+const SIZES = '(min-width: 1920px) 540px, (min-width: 900px) 28vw, (min-width: 600px) 42vw, 88vw'
+---
+<section class="mw more sec w" aria-labelledby="mw-h">
+  <h2 id="mw-h" class="work-h" data-optical="side bearing">Studies, websites, one-offs and&nbsp;logos</h2>
+  <ul class="br mw-l">
+    {ROWS.map((r) => (
+      <li class="br-row">
+        <div class="br-text"><h3 class="n">{r.h}.</h3><p class="c">{r.line}</p></div>
+        <ul class="br-strip mw-m">
+          {r.items.map((it) => <Card cls="mw-i" href={it.href} name={it.name} pic={it.t} sizes={SIZES} video={it.video} />)}
+        </ul>
+      </li>
+    ))}
+    <li class="br-row">
+      <div class="br-text"><h3 class="n">Logos.</h3><p class="c">Brand marks from my projects, each one to zoom to&nbsp;400%</p></div>
+      <ul class="br-strip mw-m">
+        <li class="mw-i mw-lg">
+          <a class="mw-a" href="/logos">
+            <span class="mw-f mw-marks" aria-hidden="true">{marks.map((m) => <span class="lens"><svg viewBox={m.box} focusable="false"><g class="zoom"><g transform={m.shift}>{m.paths.map((d) => <path class="ink" d={d} pathLength="1" />)}</g></g></svg></span>)}</span>
+            <span class="mw-n">All logos.</span>
+          </a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+  <p class="read mw-all"><a href="/work"><span>All work</span><Arrow /></a></p>
+</section>
+
+<style is:global>
+  .mw-l { margin-top: 40px; }
+  /* From 900 the cards take 16 of the 24 columns, so each is exactly a More projects card (a third of the
+     column less two gutters): the band never outranks the shipped work above it (Part 13). */
+  @media (min-width: 900px) { .mw .br-text { grid-column: 1 / 9; } .mw .br-strip { grid-column: 9 / -1; } }
+  .mw-l .n { margin: 0; }
+  /* The cards: two a row from 600, the shared card (site.css, components/Card.astro), its name 12 px under
+     the plate; one a row on a phone, 32 px apart. The logos sheet keeps its own stone sheet. */
+  .br-strip.mw-m { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px var(--g); container-type: inline-size; padding: 0; list-style: none; }
+  .mw-i { position: relative; min-width: 0; }
+  .mw-a { display: block; text-decoration: none; color: inherit; -webkit-tap-highlight-color: transparent; }
+  .mw-a:focus-visible { outline: 2px solid var(--carbon); outline-offset: 8px; }
+  .mw-f { position: relative; display: flex; justify-content: center; background: var(--mat); overflow: clip; }
+  .mw-a:active .mw-marks svg { transform: scale(0.985); }
+  .mw-n { display: block; margin-top: 12px; font: 400 var(--t-name)/1.2 var(--display); line-height: round(up, 1.1em, 4px); letter-spacing: var(--tr-endless); color: var(--carbon); }
+  @media (hover: hover) { .mw-a:hover .mw-n { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } }
+  /* The logos sheet: both columns wide, a card tall. */
+  .mw-lg { grid-column: 1 / -1; }
+  .mw-lg .mw-f { aspect-ratio: auto; height: calc(((100cqw - var(--g)) / 2 - 2 * var(--in)) / 1.5 + 2 * var(--in)); } /* a card's plate tall: its 3:2 window and the mat round it */
+  /* The marks: six even cells on the sheet, each mark in the middle of its own; just the marks, no
+     anchor points and no draw-in (site.js skips .mw-marks). */
+  .mw-marks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .mw-marks .lens { height: 100%; aspect-ratio: auto; pointer-events: none; background: none; }
+  .mw .read.mw-all { margin-top: 40px; } /* 40 px under the band's last rule */
+  /* The contact block opens at the chapter gap after a whole band, as on every other page. */
+  [data-page="home"] .mw.sec + .aa { margin-top: 160px; }
+  @media (max-width: 899px) {
+    [data-page="home"] .mw.sec + .aa:not(.aa-top) { margin-top: 96px; }
+    .mw-l { margin-top: 24px; }
+  }
+  /* A phone: one card a row at the column's width, picture then name; the marks are one sheet, two to a
+     row in 3:2 cells, so each stands at a size that reads. */
+  @media (max-width: 599px) {
+    .br-strip.mw-m { grid-template-columns: minmax(0, 1fr); }
+    .mw-lg .mw-f { height: auto; }
+    .mw-marks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mw-marks .lens { aspect-ratio: 3 / 2; height: auto; }
+  }
+</style>
