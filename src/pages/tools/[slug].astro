@@ -1,0 +1,12 @@
+---
+// One page per tool, from src/data/tools.json, in layout A.
+import Base from '../../layouts/Base.astro'
+import ToolPage from '../../components/tools/ToolPage.astro'
+import DATA from '../../data/tools.json'
+
+export const getStaticPaths = () => DATA.tools.map((t) => ({ params: { slug: t.slug }, props: { tool: t } }))
+const { tool } = Astro.props
+---
+<Base title={tool.name} description={tool.line} page="tool" image={`og/tool-${tool.slug}.png`}>
+  <ToolPage tool={tool} />
+</Base>

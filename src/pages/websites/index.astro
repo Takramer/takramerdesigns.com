@@ -1,0 +1,75 @@
+---
+// /websites, Sites in every link (Thomas, 31 December: "I'm going to need a Sites page for my portfolio site since ive
+// been adding more"). WORK.websites decides the order, newest first. The newest leads on a wide row, its words beside its
+// picture on Home's 8 and 16 columns; the rest run two a row. With an even number of sites the last one takes a wide row
+// too, so no count leaves a hole. Each card opens the site's page here; the link under it opens the site itself.
+import Base from '../../layouts/Base.astro'
+import Ending from '../../components/Ending.astro'
+import Arrow from '../../components/Arrow.astro'
+import Card from '../../components/Card.astro'
+import { WORK } from '../../data/projects'
+import { WEBSITES } from '../../data/websites'
+import { DEVICE_FILM } from '../../data/brand-films'
+import { SITE } from '../../data/site'
+import { thumb } from '../../lib/img'
+
+const sites = await Promise.all(WORK.websites.map(async (slug) => {
+  const w = WEBSITES.find((x) => x.slug === slug)
+  if (!w) throw new Error(`/websites lists ${slug}, which is not published (UNPUBLISHED in projects.ts)`)
+  const film = DEVICE_FILM[slug]
+  return { ...w, film, t: await thumb(film?.pic ?? w.file) }
+}))
+const wide = (i: number) => i === 0 || (i === sites.length - 1 && sites.length % 2 === 0)
+const SIZES = '(min-width: 1920px) 800px, (min-width: 600px) 42vw, 88vw'
+const WIDE = '(min-width: 1920px) 1184px, (min-width: 900px) 62vw, 88vw'
+const url = `${SITE}/websites`
+const graph = [
+  { '@type': 'CollectionPage', '@id': `${url}#page`, url, name: 'Sites', isPartOf: { '@id': `${SITE}/#site` }, mainEntity: { '@id': `${url}#list` } },
+  { '@type': 'ItemList', '@id': `${url}#list`, name: 'Sites', numberOfItems: sites.length, itemListElement: sites.map((w, i) => ({ '@type': 'ListItem', position: i + 1, url: `${url}/${w.slug}`, name: w.name })) },
+]
+---
+<Base title="Sites | Thomas Kramer" description="Whole websites designed and built in code by Thomas Kramer, each around one idea: a robot’s launch page, a brick-built store, a shipyard in 3D, a careers site and an advent calendar." kind="list" page="websites" image="og/page-websites.png" graph={graph}>
+  <div class="w page-head">
+    <p class="crumb"><a class="up" href="/work"><Arrow back /><span>Work</span></a></p>
+    <h1 class="title" data-optical="side bearing"><span class="t"><Ending text="Sites" /></span></h1>
+    <p class="intro-line">Whole websites designed and built in code, each around one idea. They’re concepts and design exercises, not client work. Read how each one was made, or open it and play with&nbsp;it.</p>
+  </div>
+  <section class="w" aria-label="All sites">
+    <ul class="sites">
+      {sites.map((w, i) => (
+        <Card cls={wide(i) ? 'wide' : undefined} href={`/websites/${w.slug}`} slug={w.slug} name={w.name} pic={w.t} sizes={wide(i) ? WIDE : SIZES} video={w.film?.video} small={w.film?.small} large={w.film?.large} eager={i === 0} first={i === 0}>
+          <span class="c">{w.line.split('. ')[0].replace(/\.$/, '')}</span><span class="rl"><span>{w.facts[0]}</span><span>{w.facts[1]}</span></span>
+          <p slot="after" class="go"><a class="rule" href={w.demo} target="_blank" rel="noopener">{w.cta ?? 'Live demo'}<Arrow out /><span class="sr">: {w.name} (opens in a new tab)</span></a></p>
+        </Card>
+      ))}
+    </ul>
+  </section>
+</Base>
+
+<style is:global>
+  /* Each card is a subgrid of five rows (plate, name, line, role and year, live link), as on /tools, so each part starts
+     on one line across a row. The list keeps no row gap, which a subgrid would spread into its rows. */
+  .sites { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--g); margin: 64px 0 -64px; }
+  .sites > li { display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 0; min-width: 0; margin-bottom: 64px; }
+  .sites .card { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; }
+  .sites .cap { display: contents; }
+  .sites .go { margin-top: 16px; font-size: 1rem; line-height: 1.5rem; }
+  .sites .go a { gap: 8px; }
+  .sites .go .arr { flex: none; width: 16px; height: 11px; }
+  .sites > .wide { grid-column: 1 / -1; }
+  @media (min-width: 900px) {
+    /* The wide row, Home's ruled row without its rule: words on 8 of the 24 columns, picture on 16. The card's link covers
+       the row, so the live link takes the fourth line of it, right under the words. */
+    .sites > .wide { grid-row: auto; grid-template: auto auto auto auto 1fr / repeat(24, minmax(0, 1fr)); column-gap: var(--g); }
+    .sites > .wide .card { grid-area: 1 / 1 / -1 / -1; grid-template-columns: subgrid; }
+    .sites > .wide .pl { grid-area: 1 / 9 / -1 / -1; align-self: start; }
+    .sites > .wide :is(.nm, .c, .rl) { grid-column: 1 / 8; }
+    .sites > .wide .nm { margin-top: 0; }
+    .sites > .wide .n { font-size: var(--t-head-s); text-box: trim-start cap alphabetic; } /* its capitals start on the picture's top edge */
+    .sites > .wide .c { margin-top: 12px; }
+    .sites > .wide .rl { flex-direction: column; gap: 0; margin-top: 12px; }
+    .sites > .wide .go { grid-area: 4 / 1 / 5 / 8; justify-self: start; z-index: 1; }
+  }
+  @media (max-width: 899px) { .sites { margin: 40px 0 -56px; } .sites > li { margin-bottom: 56px; } }
+  @media (max-width: 599px) { .sites { grid-template-columns: minmax(0, 1fr); } }
+</style>

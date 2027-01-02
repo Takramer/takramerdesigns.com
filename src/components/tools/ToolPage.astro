@@ -1,0 +1,61 @@
+---
+// One tool's page, from src/data/tools.json, in layout A (Thomas, 17 December): the picture across the
+// width, then one reading column. Every section shows
+// only when the data has its facts: no why, no demo, no install means no heading for it either.
+import Arrow from '../Arrow.astro'
+import Ending from '../Ending.astro'
+import Frame from '../Frame.astro'
+import Diagram from './Diagram.astro'
+import Install from './Install.astro'
+import { plate } from '../../lib/img'
+import { DEVICE_FILM } from '../../data/brand-films'
+import { ALT } from '../../data/alts'
+import DATA from '../../data/tools.json'
+import '../../styles/tools.css'
+
+type Tool = (typeof DATA.tools)[number] & Record<string, any>
+interface Props { tool: Tool }
+const { tool: t } = Astro.props
+const BY = Object.fromEntries(DATA.tools.map((x) => [x.slug, x as Tool]))
+
+const film = DEVICE_FILM[t.slug] // the card's film is the page's cover too
+const still = film && await plate(film.pic)
+const related = (t.related ?? []).map((s: string) => BY[s]).filter(Boolean)
+const day = new Date(`${t.updated}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const facts: [string, string][] = [
+  ...(t.status ? [['Status', t.status] as [string, string]] : []),
+  ['For', t.for],
+  ['Made with', t.language],
+  ['Built', 'By directing Claude Code and reviewing the work'],
+  ['Last commit', day],
+]
+// A hyphenated name may break after its last hyphen on a phone; the rest travels with the point.
+const cut = t.name.lastIndexOf('-') + 1
+const head = t.name.slice(0, cut), tail = t.name.slice(cut)
+const id = (s: string) => `${t.slug}-${s}`
+---
+<article class="w tool">
+  <header class="tool-head">
+    <p class="crumb"><a class="up" href="/tools"><Arrow back /><span>Tools</span></a></p>
+    <h1 class="title" data-optical="side bearing"><span class="t">{head}<wbr /><Ending text={tail} /></span></h1>
+    <p class="tool-what">{t.what}</p>
+  </header>
+  <figure class="tool-cover">
+    {film ? <Frame pic={still} alt={ALT[film.pic]} sizes="(min-width: 900px) 92vw, 100vw" ratio="3 / 2" video={film.video} small={film.small} large={film.large} lazy={false} plain cover />
+      : t.diagram && <Diagram id={id('dg')} {...t.diagram} />}
+  </figure>
+  <div class="tool-read">
+    {t.why && <section aria-labelledby={id('why')}><h2 id={id('why')}>Why it exists</h2><p>{t.why}</p></section>}
+    {film && t.diagram && <section aria-labelledby={id('how')}><h2 id={id('how')}>How it works</h2><Diagram id={id('dg')} {...t.diagram} /></section>}
+    {t.demo && <section aria-labelledby={id('demo')}><h2 id={id('demo')}>Demo</h2><p><a class="button" href={t.demo} target="_blank" rel="noopener">Open the demo<Arrow out /><span class="sr"> (opens in a new tab)</span></a></p></section>}
+    {t.install && <section aria-labelledby={id('inst')}><h2 id={id('inst')}>Install</h2><Install lines={[t.install]} label={t.installLabel ?? 'Command'} /></section>}
+    {t.usage?.length && <section aria-labelledby={id('use')}><h2 id={id('use')}>Use it</h2><ol class="tool-steps">{t.usage.map((s: string) => <li><span>{s}</span></li>)}</ol></section>}
+    <section aria-labelledby={id('facts')}><h2 id={id('facts')}>Facts</h2>
+      <dl class="tool-facts">{facts.map(([k, x]) => <div><dt>{k}</dt><dd>{x}</dd></div>)}</dl>
+      <p class="tool-links"><a class="button" href={t.repo} target="_blank" rel="noopener">Code on GitHub<Arrow out /><span class="sr"> (opens in a new tab)</span></a></p>
+      {t.note && <p class="tool-credit">{t.note}</p>}
+      {t.credit && <p class="tool-credit">{t.credit} <a class="rule" href={t.creditLink} target="_blank" rel="noopener">Source<span class="sr"> (opens in a new tab)</span></a></p>}
+    </section>
+    {related.length > 0 && <section aria-labelledby={id('rel')}><h2 id={id('rel')}>Related tools</h2><ul class="tool-rel">{related.map((r: Tool) => <li><a href={`/tools/${r.slug}`}><span class="n">{r.name}</span><Arrow /></a><p>{r.line}</p></li>)}</ul></section>}
+  </div>
+</article>

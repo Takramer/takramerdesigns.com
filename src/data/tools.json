@@ -1,0 +1,347 @@
+{
+  "_note": "One source for the home row, /tools and every /tools/<slug> page. Every fact traces to the repo named in its entry (research/tools-inventory.md has the file for each). why is empty until Thomas gives it in his words; a page leaves out a section with no facts.",
+  "groups": [
+    {
+      "id": "plugins",
+      "name": "Plugins for Claude Code"
+    },
+    {
+      "id": "web",
+      "name": "Code for the web"
+    }
+  ],
+  "featured": [
+    "glass-controls",
+    "leafturn",
+    "deep-redesign"
+  ],
+  "tools": [
+    {
+      "slug": "glass-controls",
+      "name": "glass-controls",
+      "group": "web",
+      "line": "Liquid glass buttons, tabs, a slider, a switch and menus for any web page, from one HTML attribute.",
+      "what": "glass-controls is a JavaScript library that turns a button, a range input or a checkbox into liquid glass that bends the page behind it and moves on springs.",
+      "why": "",
+      "for": "Web pages that want glass controls without a framework.",
+      "status": "In use",
+      "kind": "library",
+      "language": "TypeScript",
+      "repo": "https://github.com/Takramer/glass-controls",
+      "updated": "2026-12-12",
+      "install": "npm install glass-controls",
+      "installLabel": "Run in your project folder",
+      "usage": [
+        "Import glass-controls/glass-controls.css, or link that file from the package's dist folder.",
+        "Add data-glass=\"button\", \"segmented\", \"slider\", \"switch\" or \"surface\" to the element.",
+        "Import init from glass-controls and call init() once."
+      ],
+      "credit": "The optics engine is liquid-glass by Bilal Abdullah Gürşen (MIT), bundled with its notice. This kit adds the controls, the touch physics, the label colour and the accessibility rules.",
+      "creditLink": "https://github.com/bilalgursen/liquid-glass",
+      "related": [
+        "leafturn"
+      ],
+      "diagram": {
+        "title": "How a control turns to glass",
+        "steps": [
+          {
+            "label": "Paint",
+            "note": "What sits under the control is painted into a canvas.",
+            "src": "README.md, How it works, step 1"
+          },
+          {
+            "label": "Bend",
+            "note": "One shared WebGL2 context bends it through a rounded lens, with rim light and colour split.",
+            "src": "README.md, How it works, step 2"
+          },
+          {
+            "label": "Copy",
+            "note": "The result lands on a 2D canvas inside the control, so it scrolls and clips with it.",
+            "src": "README.md, How it works, step 3"
+          },
+          {
+            "label": "Spring",
+            "note": "A pointer drives one spring model: a press swells it, a drag stretches it, a release springs it back.",
+            "src": "README.md, What this kit adds, item 1"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "leafturn",
+      "name": "leafturn",
+      "group": "web",
+      "line": "A page turn that bends like paper and still behaves like a web page.",
+      "what": "leafturn is a JavaScript library that turns a set of images into a book whose pages roll round a cylinder as you drag them, with no dependencies.",
+      "why": "I needed a book for a zine in my portfolio. The library I started with folded pages on a flat crease and fought my CSS, so I wrote my own engine, then pulled it out so anyone can use it.",
+      "whySrc": "README.md, Why I made it",
+      "for": "Zines, magazines and books on the web.",
+      "status": "In use",
+      "kind": "library",
+      "language": "TypeScript",
+      "repo": "https://github.com/Takramer/leafturn",
+      "demo": "https://takramer.github.io/leafturn/",
+      "updated": "2026-12-12",
+      "install": "import { createBook } from 'https://cdn.jsdelivr.net/gh/Takramer/leafturn@3dba0195ba5625cd89d913d7691d2208a7d892c3/dist/leafturn.js'",
+      "usage": [
+        "Put one img per page inside a box with an aria-label.",
+        "Import createBook and call createBook(box).",
+        "Turn pages by dragging a corner, pressing a page, swiping or with the arrow keys."
+      ],
+      "related": [
+        "glass-controls"
+      ],
+      "diagram": {
+        "title": "How the bend works",
+        "steps": [
+          {
+            "label": "Hold a corner",
+            "note": "The fold line sits between where the corner was and where it is now.",
+            "src": "README.md, How the bend works, step 1"
+          },
+          {
+            "label": "Wrap",
+            "note": "Past the fold line, the page wraps round a cylinder lying along the fold.",
+            "src": "README.md, step 2"
+          },
+          {
+            "label": "Lie back",
+            "note": "Past the cylinder, the page lies back over itself, flat.",
+            "src": "README.md, step 3"
+          },
+          {
+            "label": "Land",
+            "note": "As the fold nears the spine the cylinder shrinks to nothing, so the page lands flat.",
+            "src": "README.md, step 5"
+          }
+        ]
+      },
+      "installLabel": "Paste into a module script",
+      "installSrc": "README.md, 'Or skip the install and import the file', pointed at the GitHub copy of dist/leafturn.js (jsDelivr returns 200, read 17 December 2026) since the npm copy 404s"
+    },
+    {
+      "slug": "deep-redesign",
+      "name": "deep-redesign",
+      "group": "plugins",
+      "line": "Runs a full website redesign, from recording the old site to auditing the new one.",
+      "what": "deep-redesign is a Claude Code plugin that runs a research-led website redesign: it records the current site, researches with sources, sets rules, builds options to compare, tests them and audits the live site.",
+      "why": "I wanted my redesign process to run the same way every time. Giving the agents a fixed structure bakes my best practices into steps and loops I can trust, so the work stays consistent from one site to the next. The QA loops matter most, because AI still doesn't get everything right on the first run.",
+      "for": "Designers and site owners rebuilding an existing site from research and tests.",
+      "status": "In use",
+      "kind": "plugin",
+      "language": "JavaScript",
+      "repo": "https://github.com/Takramer/deep-redesign",
+      "updated": "2026-12-17",
+      "install": "/plugin install deep-redesign --marketplace Takramer/deep-redesign",
+      "installLabel": "Run in Claude Code",
+      "usage": [
+        "Install the plugin. Before the first run, ask Claude to set up the deep-redesign scripts.",
+        "Ask in plain words: \"Redesign our product site at https://example.com. Start with the deep-redesign intake.\"",
+        "Answer the one round of questions, then pick from the A and B previews each round."
+      ],
+      "credit": "Bundles humanizer by Siqi Chen (MIT).",
+      "creditLink": "https://github.com/blader/humanizer",
+      "related": [
+        "studio"
+      ],
+      "diagram": {
+        "title": "How a redesign runs",
+        "steps": [
+          {
+            "label": "Intake",
+            "note": "Record the site, then one round of questions.",
+            "src": "README.md, How it runs"
+          },
+          {
+            "label": "Readers",
+            "note": "Five reader personas, researched with sources.",
+            "src": "README.md, How it runs"
+          },
+          {
+            "label": "Research",
+            "note": "Parallel tracks, every finding sourced.",
+            "src": "README.md, How it runs"
+          },
+          {
+            "label": "Synthesis",
+            "note": "A direction, five gates and a plan with IDs.",
+            "src": "README.md, How it runs"
+          },
+          {
+            "label": "Build",
+            "note": "Shared parts first, then a lane per item in its own worktree.",
+            "src": "README.md, How it runs, step 4"
+          },
+          {
+            "label": "Test",
+            "note": "Scripts on the merged result in three browsers, a taste review, simulated readers.",
+            "src": "README.md, How it runs, step 5"
+          },
+          {
+            "label": "Pick",
+            "note": "One report; the owner picks from previews.",
+            "kind": "gate",
+            "src": "README.md, Each round"
+          },
+          {
+            "label": "Ship",
+            "note": "Merge, deploy, check the live site.",
+            "src": "README.md, Each round"
+          },
+          {
+            "label": "Audit",
+            "note": "SEO, AEO, accessibility, speed, truth, live parity.",
+            "src": "README.md, How it runs"
+          }
+        ],
+        "loop": {
+          "from": 7,
+          "to": 4,
+          "label": "Next plan items, each round"
+        }
+      },
+      "whySrc": "Thomas, 17 December 2026"
+    },
+    {
+      "slug": "studio",
+      "name": "studio",
+      "group": "plugins",
+      "line": "A team of agents that takes a new project from one paragraph to a checked preview.",
+      "what": "studio is a Claude Code plugin with a team of agents for research, creative direction, brand, product and UX, frontend, backend and security, run in order by a producer that holds the gates.",
+      "why": "I wanted a new project to start the same way every time. Giving the agents a fixed structure bakes my best practices into steps and loops I can trust, from the first brief to the checked preview. The QA loops matter most, because AI still doesn't get everything right on the first run.",
+      "for": "Designers and small teams starting a new product, brand, site or app.",
+      "status": "In use",
+      "kind": "plugin",
+      "language": "Markdown",
+      "repo": "https://github.com/Takramer/studio",
+      "updated": "2026-12-17",
+      "install": "/plugin install studio --marketplace Takramer/studio",
+      "installLabel": "Run in Claude Code",
+      "usage": [
+        "Install the plugin.",
+        "Describe the project in plain words, starting with \"Studio:\".",
+        "Pick one of the two or three rendered routes at Gate A, or say \"run to done\"."
+      ],
+      "related": [
+        "deep-redesign"
+      ],
+      "diagram": {
+        "title": "How a project runs",
+        "steps": [
+          {
+            "label": "Discover",
+            "note": "Research, product jobs, stack.",
+            "src": "README.md, How it runs"
+          },
+          {
+            "label": "Direction",
+            "note": "Two or three rendered routes.",
+            "src": "README.md, How it runs"
+          },
+          {
+            "label": "Gate A",
+            "note": "You pick from what you see.",
+            "kind": "gate",
+            "src": "README.md, How it runs"
+          },
+          {
+            "label": "System",
+            "note": "Brand and tokens, screens and copy, API contract, threat model.",
+            "src": "README.md, How it runs"
+          },
+          {
+            "label": "Build",
+            "note": "Frontend and backend, each a lane in its own worktree.",
+            "src": "README.md, How it runs, step 4"
+          },
+          {
+            "label": "Verify",
+            "note": "Scripts, then fresh-eyes QA, then taste, code and security review, on the merged result.",
+            "src": "README.md, How it runs, step 5"
+          },
+          {
+            "label": "Final",
+            "note": "A preview deploy and one report.",
+            "src": "README.md, How it runs"
+          }
+        ],
+        "loop": {
+          "from": 5,
+          "to": 4,
+          "label": "Fixes, three rounds at most"
+        }
+      },
+      "whySrc": "Thomas, 17 December 2026"
+    },
+    {
+      "slug": "isomorph",
+      "name": "isomorph",
+      "group": "plugins",
+      "line": "Checks whether two versions of the same logic behave alike, and returns the smallest input where they don't.",
+      "what": "isomorph is a Claude Code plugin with a bundled engine that tries to make two implementations of the same logic disagree, then shrinks each disagreement to a minimal input you can rerun.",
+      "why": "",
+      "for": "Anyone shipping a port, a rewrite, or the same rule written twice.",
+      "status": "Experiment",
+      "kind": "plugin",
+      "language": "Python",
+      "repo": "https://github.com/Takramer/isomorph",
+      "updated": "2026-12-09",
+      "install": "/plugin install isomorph --marketplace Takramer/isomorph",
+      "installLabel": "Run in Claude Code",
+      "usage": [
+        "Install the plugin. It needs Python 3.10, Node 20 and Git, or newer.",
+        "Run /isomorph path/to/implA path/to/implB.",
+        "Read isomorph-report/: each divergence comes with a repro file you can rerun."
+      ],
+      "related": [],
+      "diagram": {
+        "title": "How a check runs",
+        "steps": [
+          {
+            "label": "Align",
+            "note": "Pair functions by what they do.",
+            "who": "Claude",
+            "src": "README.md, How it works"
+          },
+          {
+            "label": "Confirm",
+            "note": "You confirm the pairing.",
+            "who": "You",
+            "kind": "gate",
+            "src": "README.md, How it works"
+          },
+          {
+            "label": "Spec",
+            "note": "Edge cases, input domain, what equal means.",
+            "who": "Claude",
+            "src": "README.md, How it works"
+          },
+          {
+            "label": "Search",
+            "note": "Probe, enumerate, edge cases, random, mutation.",
+            "who": "Engine",
+            "src": "README.md, How it works"
+          },
+          {
+            "label": "Attacks",
+            "note": "Claude's hypotheses, run by the engine.",
+            "who": "Both",
+            "src": "README.md, How it works"
+          },
+          {
+            "label": "Triage",
+            "note": "Shrink, recheck in fresh processes, map the boundary.",
+            "who": "Engine",
+            "src": "README.md, How it works"
+          },
+          {
+            "label": "Report",
+            "note": "Every result made by the engine, with an audit.",
+            "who": "Engine",
+            "src": "README.md, How it works"
+          }
+        ]
+      }
+    }
+  ]
+}

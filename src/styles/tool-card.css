@@ -1,0 +1,29 @@
+/* ToolCard: a tool with no picture shows its steps on the plate. /tools adds install and GitHub under each card. */
+.tc-steps { list-style: none; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 8px 16px; width: 100%; padding: 6% 10%; align-content: center; font: 400 0.875rem/1.25rem var(--mono); color: var(--carbon); }
+.tc-steps li { display: flex; align-items: baseline; gap: 8px; border-top: 1px solid var(--pewter); padding-top: 8px; min-width: 0; }
+.tc-steps b { flex: none; font-weight: 400; color: var(--graphite); }
+.tc-steps .gate::after { content: ""; flex: none; width: 8px; height: 8px; margin-left: auto; background: var(--signal); }
+
+.tools-list { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--g); margin: 40px 0 -56px; }
+@media (min-width: 600px) and (max-width: 1023px) { .tools-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 599px) { .tools-list { grid-template-columns: minmax(0, 1fr); margin-top: 24px; } }
+/* Each card is a subgrid of 7 rows (plate, name, line, kind; For, Install, links), as /work's cards are,
+   so each part starts on one line across the row whatever wraps above it (Thomas, 17 December: "the
+   alignment is so off"). The parent keeps no row gap, which a subgrid would spread into its rows. */
+.tools-list > li { display: grid; grid-row: span 7; grid-template-rows: subgrid; row-gap: 0; min-width: 0; margin-bottom: 56px; }
+.tools-list .card { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; }
+.tools-list .cap { display: contents; }
+.tools-list .tc-for { grid-row: 5; margin-top: 16px; }
+.tools-list .inst { grid-row: 6; margin-top: 16px; }
+.tools-list .tc-links { grid-row: 7; margin-top: 8px; }
+.tc-for { font-size: 1rem; line-height: 1.5rem; }
+.tc-for span { display: block; font: 400 0.875rem/1.25rem var(--mono); color: var(--graphite); }
+.tc-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; font-size: 1rem; line-height: 1.5rem; }
+.tc-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.tools-g { margin-top: 64px; }
+.tools-g + .tools-g { margin-top: 96px; }
+@media (max-width: 599px) { .tools-g + .tools-g { margin-top: 64px; } }
+/* A row's command boxes share one height: the box fills its row, Copy stays on its middle. */
+.tools-list .inst { display: flex; flex-direction: column; }
+.tools-list .inst-b { flex: 1; }
+.tools-list .inst pre { align-self: stretch; }

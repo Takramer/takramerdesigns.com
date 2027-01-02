@@ -1,0 +1,64 @@
+---
+// A tool's workflow or architecture as a numbered list of steps (src/data/tools.json, diagram). It is
+// the diagram and its text at once: real words in an <ol>, so it reads by screen reader, zooms and
+// gets quoted, and no step lives only in a picture. Its box decides the shape (a container query):
+// a row of cells when there is room, a column on a phone or a narrow column. The step you decide is
+// outlined and says so in words; the loop is a bracket under the steps it repeats, with its label.
+interface Step { label: string; note: string; kind?: 'gate'; who?: string }
+interface Props { title: string; steps: Step[]; loop?: { from: number; to: number; label: string }; id: string; mark?: number }
+const { title, steps, loop, id, mark } = Astro.props
+const two = (n: number) => String(n).padStart(2, '0')
+const inLoop = (i: number) => !!loop && i >= loop.to && i <= loop.from
+---
+<figure class="dg" aria-labelledby={`${id}-t`} style={`--n: ${steps.length}`}>
+  <figcaption id={`${id}-t`} class="dg-t">{title}</figcaption>
+  <div class="dg-b">
+    <ol class="dg-s">
+      {steps.map((s, i) => (
+        <li class:list={['dg-i', s.kind === 'gate' && 'gate', inLoop(i) && 'looped', mark === i && 'on']} aria-current={mark === i ? 'step' : undefined}>
+          <span class="num">{two(i + 1)}</span>
+          <span class="dg-l">{s.label}</span>
+          {(s.who || s.kind === 'gate') && <span class="dg-w">{s.kind === 'gate' && <i class="sq" aria-hidden="true"></i>}{s.who ?? 'You decide'}</span>}
+          <span class="dg-n">{s.note}</span>
+        </li>
+      ))}
+    </ol>
+    {loop && <p class="dg-loop" style={`--a: ${loop.to + 1}; --b: ${loop.from + 2}`}><span class="arr" aria-hidden="true"></span><span>Steps {two(loop.to + 1)} to {two(loop.from + 1)} repeat: {loop.label.toLowerCase()}.</span></p>}
+  </div>
+</figure>
+
+<style>
+  .dg { container-type: inline-size; }
+  .dg-t { font: 400 0.875rem/1.25rem var(--mono); color: var(--graphite); padding-bottom: 12px; border-bottom: 1px solid var(--pewter); }
+  .dg-b { padding-top: 16px; }
+  /* A column by default: each step a row, a short rule between steps for the arrow's run. */
+  .dg-s { display: grid; gap: 16px; }
+  .dg-i { position: relative; display: grid; grid-template-columns: 32px 1fr auto; column-gap: 12px; row-gap: 4px; align-items: baseline; padding: 16px; border-radius: 12px; background: var(--mat); }
+  .dg-i:not(:last-child)::after { content: ""; position: absolute; left: 31px; bottom: -16px; height: 16px; border-left: 1px solid var(--pewter); }
+  .dg-i .num { grid-row: 1 / 3; }
+  .dg-l { font-weight: 500; }
+  .dg-w { display: inline-flex; align-items: center; gap: 8px; font: 400 0.875rem/1.25rem var(--mono); color: var(--graphite); }
+  .dg-n { grid-column: 2 / 4; font-size: 0.875rem; line-height: 1.25rem; color: var(--graphite); }
+  .sq { width: 8px; height: 8px; background: var(--signal); }
+  /* The step you decide: the ground's own colour inside an ink outline, plus the words. */
+  .gate { background: var(--field); box-shadow: inset 0 0 0 1px var(--carbon); }
+  /* In a column, the repeated steps carry a rule down their left edge, which the loop line names. */
+  .looped { border-left: 2px solid var(--carbon); border-radius: 0 12px 12px 0; }
+  .on { box-shadow: inset 0 0 0 2px var(--carbon); }
+  .dg-loop { margin-top: 16px; display: flex; gap: 8px; align-items: baseline; font-size: 0.875rem; line-height: 1.25rem; color: var(--graphite); }
+  .arr { flex: none; width: 16px; height: 10px; border: 1px solid var(--carbon); border-top: 0; border-right: 0; }
+
+  /* A row of cells once each step can have about 120 px. */
+  @container (min-width: 820px) {
+    .dg-s { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 12px; }
+    .dg-i { grid-template-columns: 1fr; align-content: start; padding: 16px 12px; }
+    .dg-i .num { grid-row: auto; }
+    .dg-n { grid-column: auto; }
+    .dg-i:not(:last-child)::after { left: auto; right: -12px; top: 28px; bottom: auto; width: 12px; height: 0; border-left: 0; border-top: 1px solid var(--pewter); }
+    .looped { border-left: 0; border-radius: 12px; }
+    /* The bracket runs under the repeated cells, from the last back to the first. */
+    .dg-loop { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); column-gap: 12px; margin-top: 0; }
+    .dg-loop .arr { grid-column: var(--a) / var(--b); width: auto; height: 16px; border-right: 1px solid var(--carbon); }
+    .dg-loop span:last-child { grid-column: var(--a) / -1; padding-top: 8px; }
+  }
+</style>

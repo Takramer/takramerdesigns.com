@@ -1,0 +1,15 @@
+---
+// Liquid glass on the control layer, the one that floats over the content, as Apple uses it. One
+// engine draws all of it: lib/glass/engine.ts, a single WebGL2 context and shader from
+// github.com/bilalgursen/liquid-glass (MIT), so the glass bends the same in Chrome, Safari and Firefox.
+//
+// 1. Surfaces (lib/glass/surface.ts): the bar's capsules, its menus, the filters' track, buttons, and
+//    the controls over a film or the light table. Each paints the page under it into a texture.
+// 2. Lenses (lib/glass/lens.ts): a slider's thumb, a tab's selection, a switch's knob. Flat at rest,
+//    clear glass that bends and magnifies what it passes while held or moving.
+//
+// The touch follows Apple's: a press swells the control on a spring with a little overshoot, a drag
+// pulls it toward the finger like a drop of water and stretches it along the way it moves, and a
+// release springs it back. Under reduced motion it changes state at once. Without WebGL2, or under
+// reduced transparency, higher contrast or forced colors, the stylesheet's material stays.
+---

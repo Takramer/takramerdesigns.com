@@ -1,0 +1,34 @@
+---
+import Base from '../layouts/Base.astro'
+// The demo's front page (/changes, and / on demo.takramerdesigns.com): what is waiting for Thomas's yes. Each work
+// branch brings one file, src/data/demo/<name>.json, and deletes it in its last commit before its pull request to main.
+// A production build makes no page here.
+type Note = { change: string; date: string; pages: [name: string, href: string, note: string][] }
+const NOTES = Object.values(import.meta.glob<Note>('../data/demo/*.json', { eager: true, import: 'default' })).sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
+export function getStaticPaths() {
+  return import.meta.env.PUBLIC_DEMO === '1' ? [{ params: { demo: 'changes' } }] : []
+}
+---
+<Base title="Demos | TAKramer Designs" description="Work waiting to go live." page="changes" ask={false} noindex>
+  <div class="w page-head hub">
+    <h1 class="title" data-optical="side bearing">Demos</h1>
+    {NOTES.length === 0 && <p class="lede">Nothing is waiting. This is the same as the live site.</p>}
+    {NOTES.map((n) => (
+      <section>
+        <p class="lede">{n.change}</p>
+        <p class="label">{n.date}</p>
+        <ul>{n.pages.map(([name, href, note]) => <li><a href={href}><b>{name}</b><span>{note}</span></a></li>)}</ul>
+      </section>
+    ))}
+  </div>
+</Base>
+<style>
+  .hub .lede { margin-top: 32px; max-width: var(--measure); }
+  .hub .label { margin-top: 8px; color: var(--graphite); }
+  .hub ul { margin: 48px 0 96px; border-top: 1px solid var(--carbon); }
+  .hub a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid color-mix(in srgb, var(--carbon) 18%, transparent); text-decoration: none; }
+  .hub a:is(:hover, :focus-visible) { background: var(--mat); }
+  .hub b { font-weight: 500; }
+  .hub span { color: var(--graphite); }
+  @media (max-width: 599px) { .hub a { grid-template-columns: 1fr; gap: 2px; } }
+</style>

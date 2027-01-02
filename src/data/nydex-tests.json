@@ -1,0 +1,1748 @@
+[
+ {
+  "file": "api/_alpaca.test.js",
+  "tests": [
+   "follows page tokens and maps every bar",
+   "stops at a failed page, or a refused one, and hands back the response"
+  ]
+ },
+ {
+  "file": "api/_limit.test.js",
+  "tests": [
+   "passes when every rule is under its limit",
+   "blocks when any rule is exceeded, and stops checking after it",
+   "fails closed when the counter errors: an unmetered call is the costly one",
+   "keys off the first x-forwarded-for entry and never stores the raw IP",
+   "gives the same bucket for the same client and different for another",
+   "reads Headers objects too (Web-style handlers)",
+   "falls back to a shared bucket when no client IP is present"
+  ]
+ },
+ {
+  "file": "api/_model.test.js",
+  "tests": [
+   "reads plain, fenced and wrapped JSON",
+   "returns {} for anything that is not one object",
+   "returns {} on a failed call, and throws instead when strict",
+   "parses the reply content"
+  ]
+ },
+ {
+  "file": "api/_origin.test.js",
+  "tests": [
+   "allows production, this account's previews and localhost",
+   "refuses look-alikes and other accounts' projects"
+  ]
+ },
+ {
+  "file": "api/_sec.test.js",
+  "tests": [
+   "does not cache a failed SEC read"
+  ]
+ },
+ {
+  "file": "api/account.test.js",
+  "tests": [
+   "returns 503 and deletes nothing when a subscription id has no Stripe secret",
+   "cancels the subscription before deleting rows when the secret is set",
+   "still deletes an account that has no subscription, without Stripe",
+   "cancels every live subscription on the customer, not only the stored one",
+   "refuses to delete a Stripe customer when billing is not configured",
+   "deletes nothing when the billing details cannot be read"
+  ]
+ },
+ {
+  "file": "api/alpaca-oauth.test.js",
+  "tests": [
+   "accepts a state this server just issued for this user",
+   "returns 400 and does not exchange when state is missing",
+   "returns 400 when the state was issued for a different user",
+   "returns 400 when the state has expired"
+  ]
+ },
+ {
+  "file": "api/bars.test.js",
+  "tests": [
+   "a junk or invalid bearer does not leave a counted global hit",
+   "a per-user 429 does not count the shared ceiling",
+   "paper, a missing plan, and an unreadable plan cannot request more than 365 days",
+   "pro can request up to the existing 760-day ceiling and no further",
+   "reads the plan once per user per minute, not once per ticker",
+   "keeps the shared ceiling charged after an upstream call, and refunds only the caller on upstream failure"
+  ]
+ },
+ {
+  "file": "api/checkout.test.js",
+  "tests": [
+   "sends one idempotency key per user across repeated clicks",
+   "hands back the page that is already open, and closes one it cannot reuse",
+   "sends someone who already pays to the portal, not to a second checkout"
+  ]
+ },
+ {
+  "file": "api/companyfacts.handler.test.js",
+  "tests": [
+   "does not cache an SEC failure on the ticker map",
+   "meters cold lookups and lets cached tickers skip the counters",
+   "returns 429 with no SEC request when the limit is hit"
+  ]
+ },
+ {
+  "file": "api/companyfacts.test.js",
+  "tests": [
+   "keeps both filing dates and does not score a calendar Q4",
+   "keeps the current quarter of a filing, not its year-ago comparative"
+  ]
+ },
+ {
+  "file": "api/earnings-ics.test.js",
+  "tests": [
+   "answers 503, not an empty calendar, when any FMP call fails",
+   "serves from the date cache without charging FMP again"
+  ]
+ },
+ {
+  "file": "api/fundamentals.test.js",
+  "tests": [
+   "stops asking the SEC once a caller is over the limit"
+  ]
+ },
+ {
+  "file": "api/keepalive.test.js",
+  "tests": [
+   "fails closed when CRON_SECRET is unset",
+   "rejects a caller with no Authorization header",
+   "rejects a wrong secret, and a bare secret without the Bearer scheme",
+   "accepts the cron's header"
+  ]
+ },
+ {
+  "file": "api/shared-limits.test.js",
+  "tests": [
+   "earnings: free accounts stop at 4,000, and their retries do not eat into Pro's part",
+   "bars: free accounts stop at 16,000 an hour and Pro goes on",
+   "briefs: free accounts stop at 1,000 and Pro goes on",
+   "briefs: one free account gets 100 a day; an empty body spends no shared place",
+   "briefs: many free accounts on one address get 300 a day between them, and Pro is not held to it",
+   "drafts: one Pro account gets 100 a day"
+  ]
+ },
+ {
+  "file": "api/stripe-webhook.test.js",
+  "tests": [
+   "rejects a bad signature before any plan write",
+   "does not grant pro for an unpaid checkout",
+   "does not grant pro when the session price is not STRIPE_PRICE_PRO",
+   "does not grant pro when STRIPE_PRICE_PRO is unset",
+   "grants pro for a paid checkout at the configured price",
+   "grants pro when payment_status is no_payment_required and the price matches",
+   "a late checkout event does not grant pro after the subscription ended",
+   "asks Stripe to retry when the checkout subscription refetch fails",
+   "sets paper on past_due and does not trust a client-supplied user id",
+   "grants pro only for an active or trialing subscription",
+   "a late active event does not re-grant pro after the subscription is canceled",
+   "keeps an active subscription at another price, or with STRIPE_PRICE_PRO unset, on paper",
+   "the cancel of an old subscription does not downgrade a user paying on a newer one",
+   "a different subscription can still grant pro",
+   "refunds and cancels a second subscription, and keeps the first",
+   "refunds a payment for a deleted account, but not when the user read fails",
+   "does not cancel when the refund fails, so Stripe's retry can finish both",
+   "asks Stripe to retry when money was due but no payment is found, and just cancels a free one",
+   "uses a new refund key in a later hour",
+   "still cancels when Stripe can never refund: charge_disputed",
+   "still cancels when Stripe can never refund: refund_disputed_payment",
+   "leaves the profile alone when the event of an undone second subscription is resent",
+   "moves the profile to the other subscription when the stored one ends",
+   "a full refund of the current month cancels; a part refund or an older month does not"
+  ]
+ },
+ {
+  "file": "e2e/config-tax.spec.js",
+  "tests": [
+   "Risk rules on Positions lands on the first rule at 1440",
+   "Risk rules on Positions lands on the first rule at 390",
+   "Risk rules on Positions lands on the first rule at 360",
+   "scanner: moving a threshold moves nothing below it",
+   "live-config: moving a threshold moves nothing below it",
+   "Tax: a press on a half-hidden tab opens it",
+   "Tax: the inputs are the first row of all five views, and the log sorts and filters",
+   "Tax: the arrow keys move between views, and the log never runs off a small screen",
+   "Tax: all five views open at 390, on one line",
+   "Tax: all five views open at 360, on one line"
+  ]
+ },
+ {
+  "file": "e2e/continuity.spec.js",
+  "tests": [
+   "tabs hold still at 360",
+   "tabs hold still at 390",
+   "tabs hold still at 768",
+   "tabs hold still at 1440",
+   "the System log stays under the results"
+  ]
+ },
+ {
+  "file": "e2e/frame.spec.js",
+  "tests": [
+   "S saves from Positions, and from Backtests with a run up",
+   "the palette saves and loads, and the rail loads",
+   "a phone loads and saves on Scan",
+   "one Refresh, and it holds its width as it counts",
+   "nothing in the header runs under its neighbour or off the screen, market open",
+   "nothing in the header runs under its neighbour or off the screen, market closed",
+   "at 400% zoom the frame takes 97px or less, and no bar is pinned over the page",
+   "at 400% zoom Menu is in the header and opens every page from the keyboard",
+   "every phone page says Preview on its first line"
+  ]
+ },
+ {
+  "file": "e2e/positions-backtests.spec.js",
+  "tests": [
+   "positions: the rows, the open object and the money controls work by keyboard",
+   "positions: the open one leads with its result and one sentence, and both totals count from entry",
+   "positions: at 400% zoom the first row is the account, then the one nearest its stop",
+   "a stacked list holds still: opening a row leaves the others open, and each shuts on its own",
+   "positions: filter, sort, columns, saved views and the way to Sectors",
+   "backtests: the open panel stays level with the list's head, and a stacked page opens on the result",
+   "backtests: each cut, the filters, the export and the ways into the trades",
+   "a price tick under a filter keeps the open position open, and says it no longer matches",
+   "backtests, one filter: the lead keeps its measure, and the filter is a chip that comes off",
+   "positions on a phone: Undo changes is in full, and its coming moves nothing",
+   "positions on a phone: a second press in the same tap never closes them all"
+  ]
+ },
+ {
+  "file": "e2e/press.spec.js",
+  "tests": [
+   "two presses 150ms apart send, close, clear and delete nothing",
+   "two presses 800ms apart send, close, clear and delete nothing",
+   "a double click leaves a switch on, and a key held down acts once"
+  ]
+ },
+ {
+  "file": "e2e/scan.spec.js",
+  "tests": [
+   "scan: the lead counts what is listed, and side and margin filters narrow it",
+   "scan: results keep the name of the bars they were scored on when the form changes",
+   "scan: margins that did not load say so, and hide no setup",
+   "scan: an order still takes two steps, and the first one lands on Cancel",
+   "scan, stacked: E goes to the order of the setup he is on, not the first one open",
+   "scan, 360x225: wherever Buy stands, the button that sends never lands under the pointer",
+   "scan on a phone: both buttons of the check are in sight, and Buy is the one solid button",
+   "scan: an open check and its count stay through a zoom, and end with the setup",
+   "scan: the free plan gets the Pro offer in place of an order",
+   "scan: a heading sorts, flips, agrees with the Sort row and moves nothing",
+   "positions: a heading sorts, flips, agrees with the Sort row and moves nothing",
+   "backtests: a heading sorts, flips, agrees with the Sort row and moves nothing",
+   "scan: at 360x225 Filter covers the page, counts as it filters, and closing moves nothing",
+   "positions: at 360x225 Filter covers the page, counts as it filters, and closing moves nothing",
+   "backtests: at 360x225 Filter covers the page, counts as it filters, and closing moves nothing",
+   "scan at 768: something is open on arrival, and the order is said once",
+   "scan at 390: nothing is open on arrival, and the order is said once",
+   "positions at 768: something is open on arrival, and the order is said once",
+   "positions at 390: nothing is open on arrival, and the order is said once",
+   "backtests at 768: something is open on arrival, and the order is said once",
+   "backtests at 390: nothing is open on arrival, and the order is said once"
+  ]
+ },
+ {
+  "file": "e2e/smoke.spec.js",
+  "tests": [
+   "terms gate lets you in, then the shell mounts",
+   "rail navigation switches pages",
+   "the rail reaches the account side and back",
+   "settings sheet opens and closes",
+   "/terms, /privacy and /disclosures render the documents standalone"
+  ]
+ },
+ {
+  "file": "e2e/two-devices.spec.js",
+  "tests": [
+   "risk lowered on one device: a Buy on the other never goes out at the old size",
+   "the same Buy from two tabs is one order",
+   "the same Buy from two tabs is one order, even before the broker lists it",
+   "a Buy that just filled is not sent again from another tab, and a refused key says so",
+   "a slow second press on Upgrade opens one checkout",
+   "a double click on Sign out signs out once",
+   "Buy waits for the cloud, but a cloud that is down does not hold it",
+   "on a phone the reason sits in a live setup's sheet, clear of the button",
+   "at 1440 the reason stands under the button, with no toast over it",
+   "at 360 the reason stands under the button, with no toast over it",
+   "the count picked is the count sent and logged, with its own risk, and the limit holds"
+  ]
+ },
+ {
+  "file": "src/EmptyMark.test.jsx",
+  "tests": [
+   "draws the same city for the same seed and a different one for another",
+   "keeps every tower on the ground line, inside the frame, without overlap",
+   "is still by default, and builds with one crane when asked"
+  ]
+ },
+ {
+  "file": "src/MorphIcon.test.jsx",
+  "tests": [
+   "draws every icon with exactly three lines",
+   "collapses unused lines to an invisible point at the center",
+   "falls back to a visible shape for an unknown icon name",
+   "morphs same-shape icons by rotation, not by moving coordinates",
+   "turns the short way round between plus and close",
+   "keeps turning in one direction rather than unwinding a half turn",
+   "morphs coordinates between different shapes",
+   "does not animate on first render"
+  ]
+ },
+ {
+  "file": "src/RefreshCountdown.test.jsx",
+  "tests": [
+   "ticks down once per second without requiring a parent re-render",
+   "fires onRefresh when the countdown hits zero and resets",
+   "starts the count again when pressed, and ignores a press while busy",
+   "pauses while the market is closed, and shows no count",
+   "adds nothing to its label while busy and closed, so it keeps its width"
+  ]
+ },
+ {
+  "file": "src/RiskRules.test.jsx",
+  "tests": [
+   "follows it, instead of offering to put the old value back",
+   "keeps a slider the user moved, and applies only that with the new rules",
+   "follows it on a slider that was moved and put back"
+  ]
+ },
+ {
+  "file": "src/RuleChart.test.jsx",
+  "tests": [
+   "lands on round steps inside the range",
+   "orders P&L by exit date and ends on the run's total",
+   "is flat with no trades",
+   "caps the series and keeps the newest bar",
+   "opens on the newest trade and steps back to an older one",
+   "draws the band and RSI lines only when the run's rule has them"
+  ]
+ },
+ {
+  "file": "src/Settings.test.jsx",
+  "tests": [
+   "sign out everywhere passes the global scope",
+   "plain sign out does not",
+   "focus goes into the document and back to its Read button, desk",
+   "focus goes into the document and back to its Read button, phone"
+  ]
+ },
+ {
+  "file": "src/SetupCard.drift.test.jsx",
+  "tests": [
+   "a slow double tap never sends the order, and a later tap does",
+   "the second press of a double click never sends the order",
+   "shows the stance and does not call a seasonal surprise a beat",
+   "shows the block on the trade button and halves a reward under 2:1",
+   "gives a supported stance no colour and leads with the sample size",
+   "links the report it read to its Underline brief, and drops the link with no report date",
+   "places nothing on the first click; the order goes on the button that names it",
+   "keeps the reason beside the button until the next press, and says it once",
+   "shows nothing extra when the order went",
+   "without a card, the button says under itself why it sent nothing, until the next press"
+  ]
+ },
+ {
+  "file": "src/SetupCard.shares.test.jsx",
+  "tests": [
+   "starts at the full amount, so doing nothing sends what it sent before",
+   "the button, the cost and the risk follow at once",
+   "says an order waits for the open only while the market is closed",
+   "quick values pick a part of the limit",
+   "over the limit says what it is and which rule sets it, and turns Buy off",
+   "empty, 0 and letters turn Buy off with the reason",
+   "a limit that drops under the number picked turns Buy off and says so",
+   "does not carry over to the next check or to another ticker",
+   "shows no field when the limit is 1, and no Buy with a number left in a hidden one",
+   "Enter in the field sends nothing, and Escape there puts the full amount back",
+   "keeps the reason nothing was sent beside Buy, until the next press"
+  ]
+ },
+ {
+  "file": "src/SetupTable.test.jsx",
+  "tests": [
+   "sorts by score, strongest first, and draws one tick per leg",
+   "J and K walk the sorted rows and stop at the ends",
+   "leaves J alone while the reader is typing"
+  ]
+ },
+ {
+  "file": "src/TaxLog.test.jsx",
+  "tests": [
+   "cuts by side, result and ticker together",
+   "says the year, opens on the newest, and sorts by a heading",
+   "a trade closed in parts has a row per part, at what its shares risked",
+   "a filter says how many it hides, and one press brings them back"
+  ]
+ },
+ {
+  "file": "src/TaxTab.test.jsx",
+  "tests": [
+   "leads with the tax bill",
+   "leads with the tax saved, not a $0 bill",
+   "shows the deduction and the carryforward",
+   "flags a wash-sale candidate by ticker",
+   "says nothing about wash sales when there are none",
+   "warns that a trade held over a year is being overstated",
+   "always states what the estimator does not model",
+   "warns when the trade log is close to its 500-entry cap",
+   "calls California's 13.3% a ceiling rather than the user's rate",
+   "says Washington does not tax short-term gains",
+   "does not count an open position's unrealized gain",
+   "says so instead of printing zeros, and keeps the inputs",
+   "says a paper trade owes no tax, under the headline figure",
+   "names the date and what that period's gains would cost",
+   "counts the due day itself, and says so when no date is left",
+   "asks for nothing in a losing year",
+   "bills 2026 alone, and leaves other years out of the counts and the fees",
+   "says how many are left out and from which years, and nothing when none are",
+   "does not say there are no closed trades when they closed in another year",
+   "keeps a January 2027 close out of the quarters",
+   "still flags a 2026 loss bought back in January 2027",
+   "keeps every row in the log, each with its year",
+   "shows what the shares put at risk, not the budget an older row logged",
+   "puts each part in the year, quarter and count it closed in, with its fee",
+   "gives each part its own line in the log and the CSV",
+   "opens on the New York year, and every section follows the choice",
+   "at 2027-01-01T15:00:00Z the last 2026 payment is still to come: true",
+   "at 2027-01-14T15:00:00Z the last 2026 payment is still to come: true",
+   "at 2027-01-15T15:00:00Z the last 2026 payment is still to come: true",
+   "at 2027-01-16T04:59:00Z the last 2026 payment is still to come: true",
+   "at 2027-01-16T05:01:00Z the last 2026 payment is still to come: false",
+   "at 2027-01-16T15:00:00Z the last 2026 payment is still to come: false",
+   "shows that payment before the first close of 2027, and nothing when 2026 had no closes",
+   "names a 2026 loss carried into 2027 and leaves it out of the figure",
+   "speaks of 2026 as over, and of no figure when it shows none",
+   "flags a December loss bought back in January in 2026, not in 2027",
+   "says so when the 2026 payment rests on a loss that may be a wash sale",
+   "says so when the carried loss rests on a possible wash sale",
+   "safe harbor names the year before's income limit for single, whatever the other income",
+   "safe harbor names the year before's income limit for mfs, whatever the other income",
+   "names the CSV by the year, and still puts every year in it",
+   "works in January 2028 with no 2028 figures, and says whose it uses"
+  ]
+ },
+ {
+  "file": "src/analysis/explain.test.js",
+  "tests": [
+   "has a sentence for every kind of read but the setups list, with nothing left unfilled",
+   "does not say several stops fill together when the sides differ",
+   "names the right tickers",
+   "never calls a position with no stop free of risk",
+   "gives no advice and no forecast"
+  ]
+ },
+ {
+  "file": "src/analysis/queue.test.js",
+  "tests": [
+   "puts past stop, then nearest stop, then no stop; a position on plan stays out",
+   "says what a stop fill would make of the loss, for a short too",
+   "leaving a near stop alone does not hide it once it is past",
+   "names open risk over budget, and setups are never urgent",
+   "a thin run gets the thin check and no statistics",
+   "finds the two tickers that carried it, the shared days and the fall",
+   "warns first when the positions cost more than the account",
+   "taking tickers out keeps the other trades as they were",
+   "adds a day's trades together"
+  ]
+ },
+ {
+  "file": "src/analysis/read.test.js",
+  "tests": [
+   "says nothing when every position has a stop, none is near and the book is inside budget",
+   "puts what needs a decision before what to watch, and the past stop first",
+   "names the sector that carries half the open risk, and says when its sides differ",
+   "does not call two positions a concentration, nor tickers with no sector on file",
+   "a sell stop with no position behind it opens a short; an exit is never stale",
+   "a bracket's waiting exit is no orphan, and a target order elsewhere is not credited",
+   "names a stop it cannot measure in R",
+   "marks a read as held only when it is about one open position",
+   "finds positions that move together, turning a short upside down",
+   "orders the checks, and always says costs are left out",
+   "the net result adds the trades up, whatever the rounded account says",
+   "a thin run shows counts and no result",
+   "a losing run is not told what would erase its gain",
+   "the drawdown chart reaches the drawdown the title names, and never goes above zero",
+   "a run with no trades has nothing to read"
+  ]
+ },
+ {
+  "file": "src/api.test.js",
+  "tests": [
+   "read as an ordinary stretch, not a crash",
+   "read as an ordinary stretch, not a crash"
+  ]
+ },
+ {
+  "file": "src/brokerLink.test.js",
+  "tests": [
+   "returns the code and state when the state matches the one this browser stored",
+   "drops a code whose state does not match",
+   "drops a code when no link was started in this browser",
+   "ignores a URL with no code",
+   "burns the state so a replayed code cannot be used twice",
+   "stores the server-issued state and sends it back with the code"
+  ]
+ },
+ {
+  "file": "src/chartDates.test.js",
+  "tests": [
+   "are 2 or 3 on a phone, 3 to 5 on a desk, and never touch or leave the chart",
+   "sit on the first bar of their day, and give a time where the date would repeat",
+   "say when an entry is older than the chart"
+  ]
+ },
+ {
+  "file": "src/cloudSync.conflict.test.jsx",
+  "tests": [
+   "keeps the other device's settings, setups and close, and sends its own change",
+   "reaches the running app, so the next order uses the new risk",
+   "does not send anything when a load changed nothing",
+   "keeps the page on screen when the other device was on another one",
+   "wins on a key both changed, and only on that key",
+   "keeps a setup saved on each device, and a delete",
+   "merges three devices in turn",
+   "loses nothing when the retry conflicts too",
+   "changes nothing when the read after a conflict fails, and catches up later",
+   "sends a change made while a push is in flight",
+   "never pairs one device's sliders with the other's strategy",
+   "clears the log everywhere, but keeps a trade made elsewhere since",
+   "does not bring back a log another device cleared",
+   "writes nothing back when the user signs out during a push",
+   "leaves the cloud alone when browser storage cannot take its copy",
+   "survives a reload inside the debounce, and is then sent",
+   "survives a failed push, next to newer changes from another device",
+   "knows its own write when the reply was lost, so a log cleared after it stays cleared",
+   "keeps an unsent trade on a browser with no record yet",
+   "is sent on the next load even when the app itself does not open",
+   "never reaches another account",
+   "takes the cloud settings on a browser with no record yet",
+   "does not overwrite the row the other one made first",
+   "does not bring back a config deleted since, even after two lost answers",
+   "does not bring back a trade log cleared since",
+   "keeps a few unanswered stamps, the first and the latest, however often a push fails",
+   "takes all of it or none, so a half-taken value never passes for a change",
+   "still signs in",
+   "takes in the other device's changes, stays on its page and sends nothing",
+   "does the same on visibilitychange",
+   "reads at most once in 15 seconds",
+   "keeps a change that was never sent, and sends it",
+   "says nothing and changes nothing when the read fails",
+   "waits until the user leaves the field they are in",
+   "holds an answer that lands after the user went into a field",
+   "does not undo what another tab sent while the read was out",
+   "nor when the read was for a push that met a conflict",
+   "stops listening after sign-out",
+   "reads again even right after a read",
+   "is not held by a cloud that never answers, and a late answer does not touch a field",
+   "answers false when the read fails",
+   "has the new rule on screen by the time it answers"
+  ]
+ },
+ {
+  "file": "src/cloudSync.owner.test.js",
+  "tests": [
+   "clears another account's local state before hydrating",
+   "treats a device with no recorded owner as foreign",
+   "keeps the same account's local state across reloads",
+   "writes only cs_* keys from the cloud blob"
+  ]
+ },
+ {
+  "file": "src/cloudSync.test.js",
+  "tests": [
+   "returns null when the cloud log adds nothing",
+   "appends cloud entries missing locally, keeping local ones first",
+   "handles a missing local log",
+   "keeps the closed row over the open one, whichever side has it",
+   "keeps exact fills over the estimate made at the click",
+   "keeps both while the row is open",
+   "adds the other device's part to a full close",
+   "an add on one device and a part close on the other both stay",
+   "knows a part again after the merge cut its shares to fit",
+   "does not bring back a part one side dropped",
+   "does not double a row whose keys came back in another order",
+   "joins the two rows an older version left for one order",
+   "matches a row with no order id by its entry, and never merges two entries",
+   "keeps the parts whose fills cover more shares, and never adds the two sides up",
+   "gives a close made on the page the parts the other device saw sold",
+   "does not let lots another device imported earlier replace newer parts",
+   "keeps a row the import reopened open, against the same old close",
+   "still lets a real close win over an open row, in every order",
+   "takes an imported order whole from the side that has seen more of it close",
+   "counts an order once when one device imported it and the other placed it",
+   "includes settings and excludes the Alpaca key, secret and plan",
+   "works with no account: local mode still gets its data out",
+   "always equals the fills seen, plus the page's figure for what has not filled",
+   "two devices merging a same-day loss and gain neither double nor drop a sale"
+  ]
+ },
+ {
+  "file": "src/configDiff.test.js",
+  "tests": [
+   "reports nothing without a saved config, or when nothing moved",
+   "treats a missing threshold as its default, and ticker order and case as noise",
+   "names each field that changed, in page order",
+   "reports a strategy switch once, not also as a threshold change",
+   "reads strategy, interval and score floor"
+  ]
+ },
+ {
+  "file": "src/configDraft.test.js",
+  "tests": [
+   "rejects a strategy that does not exist",
+   "clamps and snaps thresholds and drops keys the strategy lacks",
+   "keeps only known intervals and scores",
+   "drops a note that reads as advice and caps the unmapped list",
+   "lists a strategy switch and only the thresholds that leave their default",
+   "reports nothing when the draft matches",
+   "keeps the watchlist and anything the draft left out",
+   "puts every strategy id in the prompt"
+  ]
+ },
+ {
+  "file": "src/controls.test.jsx",
+  "tests": [
+   "opens a sheet that says what will happen",
+   "Keep, Esc and the scrim close it without firing",
+   "fires once from the destructive button",
+   "a second tap while the sheet slides out does not run it again",
+   "a tap on the red button while a dismissed sheet slides out does nothing",
+   "a slow double tap on the trigger never fires it, and a later tap does",
+   "an early touch that became a scroll does not eat the next Enter",
+   "nor the next click, once the browser has taken the touch away",
+   "a touch whose clock runs behind the page is not ignored for good",
+   "the second press of a double click on the trigger never fires it",
+   "a sort button is named by its label, not its arrow",
+   "a legs cell names the passing legs in engine order",
+   "Esc and Keep disarm without firing and hand focus back",
+   "names the action on the armed button, once, and a repeated Enter or double click never acts"
+  ]
+ },
+ {
+  "file": "src/conventions.test.js",
+  "tests": [
+   "only brokerHeaders (trading.js) and the shared-key route build Alpaca headers",
+   "the terms key is spelled once, in legal.js",
+   "looping animations are the known set; a new one is a decision, not a default",
+   "orders only ever go to paper-api, from trading.js",
+   "every bars request to the broker asks for split-adjusted prices",
+   "nothing calls Map.groupBy or Object.groupBy: Safari before 17.4 has neither",
+   "Alpaca keys never go through useLocalStorage (signed-in keys are memory-only)",
+   "automation and broker OAuth ship off, and runTradingCycle checks the flag itself",
+   "no button is labelled Confirm: it names the action and the thing",
+   "no side accent bars: selection is fill plus ink",
+   "nor one drawn as a thin ::before or ::after on a side edge",
+   "type, colour, radius, line, layer and motion use the tokens",
+   "components set no colour, font size, radius or layer of their own",
+   "control heights use the height tokens",
+   "padding, gap and margin use the space tokens",
+   "statistics stay withheld under 20 trades"
+  ]
+ },
+ {
+  "file": "src/cssTokens.test.js",
+  "tests": [
+   "has no raw hex in a component beyond the listed ones",
+   "has no raw hex outside a token declaration",
+   "has no raw radius beyond the listed off-scale ones",
+   "catches what it is meant to catch"
+  ]
+ },
+ {
+  "file": "src/driftBrief.test.js",
+  "tests": [
+   "restores omitted contradictions, blocks a surviving skeptic, and rejects an upgraded stance",
+   "drops a sentence that states a number the sheet does not hold"
+  ]
+ },
+ {
+  "file": "src/driftData.test.js",
+  "tests": [
+   "asks once per ticker however often the live tab rescans",
+   "keeps an ETF's empty earnings as an answer",
+   "does not re-ask a failed ticker on every refresh"
+  ]
+ },
+ {
+  "file": "src/driftLedger.test.js",
+  "tests": [
+   "withholds the median when seasonal SUE is positive and the estimate is a miss",
+   "attaches that sheet from the drift job without rescoring",
+   "skips a scheduled report with no actual EPS and keeps the last real one",
+   "enters an after-close report at the reaction bar, not the close before it",
+   "treats a bar that touches the stop and the target as a loss",
+   "caps a clean drift at weak when the price proxy is mostly not earnings",
+   "uses a stored sheet only when it replayed the user's stop and target"
+  ]
+ },
+ {
+  "file": "src/engine-spec.test.js",
+  "tests": [
+   "carries no RobinhoodAgent-only sections",
+   "covers every strategy the UI offers",
+   "skips exactly the thresholds that strategy's scorer cannot act on",
+   "keeps global NOT_IMPLEMENTED for keys no scorer reads",
+   "renders no slider the spec does not define",
+   "gives every rendered slider usable bounds",
+   "renders only sliders that strategy's scorer reads",
+   "does not render MACD volume threshold"
+  ]
+ },
+ {
+  "file": "src/faq.test.js",
+  "tests": [
+   "index.html carries both markers and no hand-kept FAQPage",
+   "JSON-LD answers are the visible answers, word for word",
+   "cannot close its own script element",
+   "filled index.html has every question in the shell and parses as JSON-LD",
+   "a missing marker fails loudly"
+  ]
+ },
+ {
+  "file": "src/fonts.test.js",
+  "tests": [
+   "every character in our own text is in the first font files"
+  ]
+ },
+ {
+  "file": "src/format.test.js",
+  "tests": [
+   "formats dollars with sign, decimals and a dash for junk",
+   "signs figures with a true minus and drops the sign at zero",
+   "puts a true minus on a short count",
+   "keeps hyphenated words and number-unit pairs on one line",
+   "cents under $1,000, none from there up",
+   "a distance in R has one decimal and no sign",
+   "tells a lone figure from a value with a word in it"
+  ]
+ },
+ {
+  "file": "src/ics.test.js",
+  "tests": [
+   "escapes TEXT per RFC 5545",
+   "folds at 75 octets without splitting a character",
+   "builds all-day events with an exclusive end and CRLF lines",
+   "summarises one study, or its own withheld reason",
+   "keeps only the newest sheet per ticker, never pooling older ones"
+  ]
+ },
+ {
+  "file": "src/indicatorParity.test.js",
+  "tests": [
+   "ema-short-series",
+   "rsi-short-series",
+   "ema-seed-compensated-sum",
+   "bb-mid-compensated-sum",
+   "adx-compensated-sum",
+   "bb-mixed-int-closes",
+   "vwap-zero-volume-baseline",
+   "consolidation-zero-volume-baseline",
+   "bollinger-zero-volume-baseline",
+   "vwap-flat-tape",
+   "macd-flat-tape",
+   "bollinger-flat-tape",
+   "residual-missing-session",
+   "residual-missing-session-2",
+   "vwap-rsi-zero-label",
+   "residual-rsi-zero-label",
+   "residual-short-ema50-label"
+  ]
+ },
+ {
+  "file": "src/indicators.test.js",
+  "tests": [
+   "seeds the first non-null value with the SMA of the first p closes",
+   "tracks a rising series upward",
+   "returns nulls for the first p bars",
+   "pins near 100 for a monotonically rising series",
+   "pins near 0 for a monotonically falling series",
+   "is null before the window fills and symmetric after",
+   "equals the fixed high-low spread for a flat series",
+   "returns null with fewer than 2*p bars",
+   "produces a high ADX on a clean uptrend and a low one on chop",
+   "computes percent change across the trimmed window",
+   "returns nothing for a single-ticker group",
+   "flags an outlier that ran ahead of its sector peers as 'rich'",
+   "clamps start capital into $1–$1,000,000 and defaults garbage",
+   "returns the documented result shape with a coherent equity curve",
+   "honors the 3-bar cooldown between trades on the same ticker",
+   "produces no trades (and a flat curve) when data is too short",
+   "returns null or an array of setups, never throws, for each strategy id",
+   "scores a missing threshold on the engine-spec default its slider shows",
+   "defaults to the VWAP scorer for an unknown strategy id",
+   "never books a win on a bar that also touched the stop",
+   "reports how many tickers fell back to their full history",
+   "fails every volume leg when the prior 20 bars printed nothing",
+   "still passes the spike leg against a real baseline"
+  ]
+ },
+ {
+  "file": "src/landingBuild.test.js",
+  "tests": [
+   "keeps what the page can match and drops what it cannot",
+   "keeps every doubtful rule",
+   "keeps nested rules whole and refuses a broken stylesheet",
+   "stops a build whose first files have grown"
+  ]
+ },
+ {
+  "file": "src/landingUpgrade.test.jsx",
+  "tests": [
+   "Upgrade works again after its file did not come, and the page says so"
+  ]
+ },
+ {
+  "file": "src/later.test.jsx",
+  "tests": [
+   "draws at once when its file is already here",
+   "asks again after a failed fetch",
+   "opens when the file comes, and again after a fetch that failed",
+   "a page whose file failed draws once it does come",
+   "reloads once, on the page that was asked for",
+   "never reloads with an order on its way",
+   "speaks on the page while the app is not up",
+   "never reloads offline",
+   "never reloads once something was typed"
+  ]
+ },
+ {
+  "file": "src/legAttribution.test.js",
+  "tests": [
+   "returns null when no trade carries a leg mask",
+   "splits trades by leg and reports the R difference",
+   "withholds statistics for a thin group but still counts it",
+   "computes profit factor from R, gains over losses",
+   "gives four labels for every strategy",
+   "reorders Bollinger from library order to engine order",
+   "matches the engine's own leg names for Bollinger",
+   "records a mask on every trade whose bit count equals the score"
+  ]
+ },
+ {
+  "file": "src/legal.test.js",
+  "tests": [
+   "carries no unfilled placeholder",
+   "names the state so it reads inside a sentence",
+   "uses a contact address the documents can link",
+   "is the address security.txt, the JSON-LD and the API name",
+   "terms has a space on both sides of bold, linked and code words",
+   "privacy has a space on both sides of bold, linked and code words",
+   "disclosures has a space on both sides of bold, linked and code words",
+   "imports the constants rather than hardcoding them"
+  ]
+ },
+ {
+  "file": "src/legalPages.test.js",
+  "tests": [
+   "gives the page its own title, description and canonical link",
+   "carries the document, not the landing copy or its structured data",
+   "refuses an index.html it cannot rewrite"
+  ]
+ },
+ {
+  "file": "src/libraryScenes.test.js",
+  "tests": [
+   "has one scene per strategy",
+   "is the same series every time",
+   "vwap: the marked bar scores 4 of 4 with sane levels",
+   "bollinger: the marked bar scores 4 of 4 with sane levels",
+   "macd: the marked bar scores 4 of 4 with sane levels",
+   "consolidation: the marked bar scores 4 of 4 with sane levels",
+   "residualmomentum: the marked bar scores 4 of 4 with sane levels",
+   "pead: the marked bar scores 4 of 4 with sane levels"
+  ]
+ },
+ {
+  "file": "src/livelineChart.test.js",
+  "tests": [
+   "spaces points by exactly `step` and pins the newest to the anchor",
+   "round-trips timeAt -> indexAt",
+   "clamps indexAt outside the series instead of returning out-of-range",
+   "sizes the window so the oldest point stays inside the visible region",
+   "survives a single-point series without dividing by zero",
+   "returns null for missing or empty bars",
+   "splits the newest bar out as liveCandle",
+   "carries OHLC through unchanged",
+   "emits seconds, not the milliseconds Alpaca returns",
+   "uses the interval's bar width",
+   "spaces candles evenly even when the real bars have a weekend hole",
+   "maps synthetic axis time back to the real bar timestamp",
+   "builds the close-price line series alongside the candles",
+   "falls back to hourly width for an unknown interval",
+   "charts only the most recent maxBars",
+   "keeps realTimeAt aligned to the windowed slice, not the full series",
+   "handles a series shorter than maxBars",
+   "includes an hour for intraday intervals and omits it for daily",
+   "renders nothing for a null timestamp",
+   "defaults to CHART_BAR_BUFFER and keeps the newest bars",
+   "returns {} for null/undefined input",
+   "reads count, move in words, last close and range",
+   "says down for a falling series",
+   "covers only the charted window",
+   "handles empty input",
+   "calls a move under 0.05% flat, and 0.05% not flat",
+   "chartSummary filters non-finite highs and lows",
+   "chartSummary does not divide by a first close of 0",
+   "rewrites all three label colours in the installed package"
+  ]
+ },
+ {
+  "file": "src/motion.test.js",
+  "tests": [
+   "script motion is the CSS tokens"
+  ]
+ },
+ {
+  "file": "src/onePress.test.jsx",
+  "tests": [
+   "a held Enter reaches the page once, and still writes lines in a text box",
+   "a double click leaves a switch where the first press put it",
+   "the same for a fold and a download, on a phone too, and never for a plain button or the next one over",
+   "the third of three steady taps acts",
+   "a click with no pointer press, long after a double click, acts",
+   "a press on anything else in between makes the next one a press of its own",
+   "a drag that starts on it and ends elsewhere leaves the next press alone",
+   "a double click's second press does nothing",
+   "a mouse press of its own acts",
+   "a tap inside half a second does nothing",
+   "a tap after it acts",
+   "a slow second press on a new screen does nothing",
+   "a press once the screen was read acts",
+   "checkout answers only when the visitor comes back",
+   "or ten seconds on, if it never left",
+   "Google sign-in starts once, and again after an error",
+   "Google sign-in can be pressed again after it threw",
+   "a slow second press on the email link keeps the page that says it was sent",
+   "a second press on Start does not pick a first test",
+   "two presses on Create link make one link: a second would end the first"
+  ]
+ },
+ {
+  "file": "src/orderMath.test.js",
+  "tests": [
+   "reads the new give-back from last and from entry, both ways round",
+   "refuses the wrong side and zero distance",
+   "refuses what is not a price, and a row it cannot read",
+   "rounds to the tick the broker takes",
+   "banks its share of the P&L and the R, and the two parts add up",
+   "refuses more than is held, nothing, and part shares",
+   "closes a fractional holding whole, and keeps the fraction on a part",
+   "leaves R unknown when the row has none",
+   "is risk over the distance to the stop, in whole shares, rounded down",
+   "matches the size a new order would get for the same risk",
+   "halves under 2:1 and refuses under 1:1, like the pre-trade check",
+   "never passes the position limit, counting what is held",
+   "never passes the order limit or buying power, whatever the stored rule says",
+   "refuses more than the risk rule rather than trimming it",
+   "refuses a stop on the wrong side, at the price, or missing",
+   "refuses an unreadable account, amount or rule",
+   "the risk rule stays inside its slider",
+   "a typed risk limit stays inside its caps, and a slip is not a limit",
+   "planAdd refuses while an order that is not an exit still waits on the ticker"
+  ]
+ },
+ {
+  "file": "src/pages/Backtests.test.jsx",
+  "tests": [
+   "under 20 trades shows counts and no return or rate"
+  ]
+ },
+ {
+  "file": "src/pages/PositionDetail.test.jsx",
+  "tests": [
+   "a tick that changes an armed order disarms it and keeps the focus in its control",
+   "an order that got no answer is listed as working, not as filled or canceled",
+   "the Close button that asks about 40 shares sends 40, so a position that grew is refused"
+  ]
+ },
+ {
+  "file": "src/pages/bar.test.js",
+  "tests": [
+   "draws open risk and P&L as area, on one scale",
+   "shows no risk past the stop, a thin bar for a tiny position, and nothing without a stop",
+   "measures a net from the shared zero"
+  ]
+ },
+ {
+  "file": "src/pages/levels.test.js",
+  "tests": [
+   "measures the session from the last close of the day before",
+   "keeps labels apart, in order and inside the frame"
+  ]
+ },
+ {
+  "file": "src/pages/moneyPreview.test.js",
+  "tests": [
+   "nothing typed and an unchanged price are quiet, a wrong one says why",
+   "a stop shows open risk before and after, and R from the opening stop",
+   "an order that covers part of the position says so",
+   "a part close scales the open risk; all of it is named as all",
+   "an add moves the average entry, and R with it",
+   "a short's stop goes above, and quick values are legal",
+   "a change in open risk reads one way",
+   "quick values"
+  ]
+ },
+ {
+  "file": "src/pages/parts.test.js",
+  "tests": [
+   "an order with no known size is named without a number"
+  ]
+ },
+ {
+  "file": "src/pages/place.test.js",
+  "tests": [
+   "puts entry at 0, the stop at −1 and the target in R, long and short",
+   "still places the target when the stop has moved to entry",
+   "draws nothing without a stop, and pins a far target"
+  ]
+ },
+ {
+  "file": "src/pages/positionsView.test.js",
+  "tests": [
+   "either inside a set, all between sets",
+   "a chip counts what it would show beside the other sets",
+   "names what hides rows and how to undo it",
+   "groups keep the sorted order and totals skip what is unknown",
+   "drops anything storage should not hold",
+   "the order columns were ticked in does not count as an edit",
+   "a price tick never reorders rows; a new sort does, and a new position joins last",
+   "a price tick keeps the open position; a filter he sets does not"
+  ]
+ },
+ {
+  "file": "src/pages/room.test.jsx",
+  "tests": [
+   "opens at its last size, but never at the size it had in another window width"
+  ]
+ },
+ {
+  "file": "src/pages/says.test.js",
+  "tests": [
+   "a loser near its stop gives back more, and only that first clause warns",
+   "a winner gives back, not more, and does not warn",
+   "a stop above the entry still ends in profit, and at the entry it ends at nothing",
+   "a short reads the same way round",
+   "past a stop no order holds, it says nothing will close it",
+   "a planned stop is never said to fill",
+   "no stop, and a stop on part of it, leave the risk unknown and do not warn",
+   "a stop with no opening level has no R, and still warns once the price is past it",
+   "no last price is said, not drawn as zero",
+   "the target's line",
+   "the Backtests lead keeps its measure under a filter"
+  ]
+ },
+ {
+  "file": "src/pages/scanMemo.test.jsx",
+  "tests": [
+   "is not drawn again for the same props, and always is for a new buy handler"
+  ]
+ },
+ {
+  "file": "src/pages/scanRows.test.js",
+  "tests": [
+   "lists by side and margin, and a company with no margin on file never passes a margin filter",
+   "missing margins hide no setup and offer no margin filter",
+   "a chip counts what it would show, and a second press lets go",
+   "a row shows what it has room for, always with the one sorted by"
+  ]
+ },
+ {
+  "file": "src/pages/tradeRows.test.js",
+  "tests": [
+   "filters by every control, and by all of them at once",
+   "each R column's range picks exactly the trades it counts",
+   "groups add up to the total",
+   "names the filter that hides every trade",
+   "a chip's count is what pressing it alone in its set shows",
+   "writes a CSV with plain minus signs and no live formulas"
+  ]
+ },
+ {
+  "file": "src/pages/volatility.test.js",
+  "tests": [
+   "reads VXX's 5-day average against its 20-day, and UVXY against VXX",
+   "says nothing without 20 sessions of VXX and a price for UVXY"
+  ]
+ },
+ {
+  "file": "src/palette.test.js",
+  "tests": [
+   "dark: index.css is palette.js, and every ink reads on every surface",
+   "light: index.css is palette.js, and every ink reads on every surface",
+   "dark: profit and loss stay apart for a red-green blind eye",
+   "light: profit and loss stay apart for a red-green blind eye",
+   "the not-found page, which loads no stylesheet, has the same colours",
+   "both font files are there, each beside its licence, and the sans takes its digits from the mono",
+   "converts OKLCH as CSS does"
+  ]
+ },
+ {
+  "file": "src/partialBar.test.js",
+  "tests": [
+   "drops today's daily bar while the session is open",
+   "drops it before the open as well",
+   "keeps it once the session has closed",
+   "keeps yesterday's bar",
+   "keeps a half day's bar from 1 pm, when the exchange shuts",
+   "drops an hourly bar that has not finished its hour",
+   "leaves an unknown interval and an empty series alone",
+   "prices setups off yesterday's close, not today's partial one",
+   "uses today's bar once the session has closed"
+  ]
+ },
+ {
+  "file": "src/plans.test.js",
+  "tests": [
+   "matches the config-slot limits the database trigger enforces",
+   "keeps Pro's config slots while Stripe still has the subscription",
+   "treats anything but an exact 'pro' as Paper",
+   "states the renewal terms at checkout"
+  ]
+ },
+ {
+  "file": "src/positionRisk.test.js",
+  "tests": [
+   "reads R, distance and give-back from a working stop order",
+   "after an add, 1R and the target still come from the first entry, open or closed",
+   "flips every sign for a short",
+   "falls back to the setup's stop, and never invents one",
+   "ignores closed trades, the other side, imported fills and a stop past entry",
+   "ignores orders that are done, on the wrong side, or cover part of the position",
+   "keeps R at the opening stop when the order trails past entry",
+   "past a planned stop the give-back is unknown; past a working one it is spent",
+   "adds up a stop split over several orders, and flags one that covers part",
+   "a trailing or replaced stop does not set the size of R",
+   "a moved stop keeps R, with no logged setup",
+   "drops a logged stop once the orders show its position closed or never filled",
+   "an unreadable price gives nulls, not NaN",
+   "is the fill that opened it, not a later add or an earlier holding",
+   "is null, never a guess, when the orders do not reach back to it",
+   "sums give-back against 10% of equity",
+   "names a position with no stop and drops the ratio",
+   "counts every stop and every target from entry, and skips neither quietly",
+   "an unknown equity is not a zero budget"
+  ]
+ },
+ {
+  "file": "src/positionsLog.test.jsx",
+  "tests": [
+   "buy 10 at 100, add 5 at 110, close 10 at 120: every screen says $200 and 5 open",
+   "two parts closed on one day are one close, before the import and after it",
+   "a loss and a gain on one day: one close, and the wash-sale check still sees the loss",
+   "the import keeps a loss a gain the same day would hide, in the warning and the Tax flag",
+   "a position bought outside Nydex counts its closes the same before and after an import",
+   "an outside order sold at a loss and at a gain on one day is two closes, before the import and after it",
+   "joined lots of one order keep what they cost, and rows with no order id or close date stay apart"
+  ]
+ },
+ {
+  "file": "src/presetDigest.test.js",
+  "tests": [
+   "keeps only opted-in presets with tickers, and survives junk",
+   "caps tickers across presets",
+   "builds a body with no broker name and no advice, and skips empty days",
+   "leads with the totals and names tickers more than one preset matched",
+   "skips weekends and exchange holidays",
+   "advances the day index by one per trading day, not per calendar day",
+   "rotates the batch so every eligible user gets a turn",
+   "sizes the bar window to hold 60+ bars and still fit one 1000-bar page"
+  ]
+ },
+ {
+  "file": "src/pretrade.test.js",
+  "tests": [
+   "sizes like placeOrder and names the binding cap",
+   "flags a score below the minimum and reports a size error instead of throwing",
+   "says the account is unreadable rather than too small when equity is null",
+   "is the full amount until a number is picked, and follows the limit",
+   "takes any whole number from 1 to the limit",
+   "over the limit, says the limit and the rule that sets it",
+   "refuses empty, zero, letters, parts of a share and minus",
+   "names each rule in its own dollars",
+   "counts trades, distinct days, and median R for this ticker only",
+   "warns on a realized loss closed within 30 days",
+   "still warns after a first re-entry inside the window",
+   "is quiet on a bear (sell) setup",
+   "is quiet for old losses, gains, and other tickers",
+   "omits when no sheet, says withheld when withheld",
+   "a loss on part of a position raises the wash-sale warning while the rest is open"
+  ]
+ },
+ {
+  "file": "src/previewData.test.js",
+  "tests": [
+   "produces bars the scanner can actually read",
+   "fills each position at its average entry, before its exits went in",
+   "is deterministic: same ticker, same series",
+   "yields setups across the strategy set",
+   "scans the watchlist alone, and the default one finds setups both ways at 3+ legs",
+   "drives a backtest without throwing",
+   "a short series still comes back whole: the volatility chart asks for 40 bars"
+  ]
+ },
+ {
+  "file": "src/runStats.test.js",
+  "tests": [
+   "finds the deepest fall, with its dates",
+   "counts overlap and size: a 1% stop at 1% risk is the whole account each",
+   "says how many days the bars cover, not how many were asked for",
+   "is thin under 20 trades, and a loss has no share of a gain"
+  ]
+ },
+ {
+  "file": "src/scanBacktestAgree.test.js",
+  "tests": [
+   "every backtest entry is a bar the scanner would also flag",
+   "scores on the full history but only enters inside the range",
+   "residual momentum trades in the backtest when SPY is given, and cannot without it"
+  ]
+ },
+ {
+  "file": "src/scanJob.test.js",
+  "tests": [
+   "reports workerSupported false when Worker is missing",
+   "scoreOnly skips the backtest and still returns hits",
+   "full scan still runs a backtest when scoreOnly is unset",
+   "keeps the engine it fetched while idle, and says so plainly when it never came"
+  ]
+ },
+ {
+  "file": "src/sectorTab.test.js",
+  "tests": [
+   "does not relabel a short history as a 6-month return",
+   "computes the return from the close that many bars back",
+   "requires 200 bars before it will call an average a 200-day average",
+   "keeps the benchmarks out of the ranking"
+  ]
+ },
+ {
+  "file": "src/seo.test.js",
+  "tests": [
+   "is one group, so a named crawler cannot skip the /api/ rule",
+   "dates the legal documents by their own last update, not the deploy",
+   "JSON-LD offers",
+   "the no-script shell",
+   "llms.txt",
+   "index.html links only to SITE",
+   "src/Root.jsx links only to SITE",
+   "public/sitemap.xml links only to SITE",
+   "public/robots.txt links only to SITE",
+   "public/llms.txt links only to SITE",
+   "public/.well-known/security.txt links only to SITE"
+  ]
+ },
+ {
+  "file": "src/slidingIndicator.test.js",
+  "tests": [
+   "writes the active item's box and goes live a frame later",
+   "clears the indicator when nothing is active, so no stale highlight stays",
+   "only matches direct children: a nested .on is not the strip's item"
+  ]
+ },
+ {
+  "file": "src/supabase.test.js",
+  "tests": [
+   "uses pkce and still detects the session in the URL",
+   "stays null when the env vars are missing"
+  ]
+ },
+ {
+  "file": "src/supabaseUnused.test.js",
+  "tests": [
+   "stands in for every name the client imports from the three packages",
+   "the client calls nothing on them by itself except setAuth",
+   "Nydex uses no channels, storage or edge functions in the browser"
+  ]
+ },
+ {
+  "file": "src/taxCalc.test.js",
+  "tests": [
+   "charges only on the income above the threshold, not the whole gain",
+   "charges on the full gain once entirely above the threshold",
+   "is zero below the threshold",
+   "is zero on a losing year regardless of other income",
+   "deducts up to $3,000 and carries the rest forward",
+   "halves the cap for married filing separately",
+   "removes the cap under a Section 475(f) election",
+   "counts fees into the loss rather than ignoring them",
+   "reports state savings on the deducted portion only",
+   "never charges tax on a losing year",
+   "taxes the gain at the marginal rate stacked on other income",
+   "subtracts fees from the taxable base",
+   "after-tax uses the signed net, so a loss year is not reported as profit",
+   "Missouri exempts capital gains",
+   "Washington does not tax short-term gains",
+   "New Hampshire repealed its interest-and-dividends tax",
+   "Massachusetts uses its 8.5% short-term rate with the 4% surtax, not the 5% flat rate",
+   "covers all 50 states plus DC",
+   "flags a re-entry within 30 days of a realized loss",
+   "does not flag a re-entry after 30 days",
+   "does not flag a re-entry after a WINNING trade",
+   "does not flag a different ticker",
+   "counts each losing trade once even with several re-entries",
+   "handles an empty or missing log",
+   "allocates realized P&L to the four IRS periods by close date",
+   "falls back to the open date when no close date was recorded",
+   "is progressive, not flat at the marginal rate",
+   "is zero at zero income",
+   "cuts the year at midnight in New York from a browser in America/New_York",
+   "cuts the year at midnight in New York from a browser in Asia/Tokyo",
+   "cuts the year at midnight in New York from a browser in Pacific/Honolulu",
+   "cuts the year at midnight in New York from a browser in UTC",
+   "counts by the close, not the open",
+   "uses the open date when no close date was recorded, and always keeps an open trade",
+   "counts only the losses it is given, but sees every buy",
+   "2026 single: the tax at every edge, and the next dollar at the next rate",
+   "2026 married: the tax at every edge, and the next dollar at the next rate",
+   "2026 hoh: the tax at every edge, and the next dollar at the next rate",
+   "2026 mfs: the tax at every edge, and the next dollar at the next rate",
+   "2027 single: the tax at every edge, and the next dollar at the next rate",
+   "2027 married: the tax at every edge, and the next dollar at the next rate",
+   "2027 hoh: the tax at every edge, and the next dollar at the next rate",
+   "2027 mfs: the tax at every edge, and the next dollar at the next rate",
+   "taxes one gain by the year it is in",
+   "has 51 states and four rising dates in each year, and a note only for a state",
+   "changes only the states whose 2027 rate moved",
+   "falls back to the newest table, with no dates, in a year that has none",
+   "decides the year and the payment from a browser in America/New_York",
+   "decides the year and the payment from a browser in Asia/Tokyo",
+   "decides the year and the payment from a browser in Pacific/Honolulu",
+   "decides the year and the payment from a browser in UTC",
+   "gives every close and fee to one year, and the two add up to the log",
+   "uses each year's rates, and shares the tax over that year's periods"
+  ]
+ },
+ {
+  "file": "src/theme.test.js",
+  "tests": [
+   "an explicit choice wins; system follows the OS; no OS preference is dark"
+  ]
+ },
+ {
+  "file": "src/tokens.test.js",
+  "tests": [
+   "--text on --bg ≥ 4.5",
+   "--text on --bg2 ≥ 4.5",
+   "--text on --surface ≥ 4.5",
+   "--text on --surface2 ≥ 4.5",
+   "--text2 on --bg ≥ 4.5",
+   "--text2 on --bg2 ≥ 4.5",
+   "--text2 on --surface ≥ 4.5",
+   "--text2 on --surface2 ≥ 4.5",
+   "--text3 on --bg ≥ 4.5",
+   "--text3 on --bg2 ≥ 4.5",
+   "--text3 on --surface ≥ 4.5",
+   "--text3 on --surface2 ≥ 4.5",
+   "--text4 on --bg ≥ 4.5",
+   "--text4 on --bg2 ≥ 4.5",
+   "--text4 on --surface ≥ 4.5",
+   "--text4 on --surface2 ≥ 4.5",
+   "--green on its tint and on every surface ≥ 4.5",
+   "--red on its tint and on every surface ≥ 4.5",
+   "--yellow on its tint and on every surface ≥ 4.5",
+   "--blue on its tint and on every surface ≥ 4.5",
+   "--text on a selected row ≥ 4.5",
+   "--text2 on a selected row ≥ 4.5",
+   "--text3 on a selected row ≥ 4.5",
+   "--green on a selected row ≥ 4.5",
+   "--red on a selected row ≥ 4.5",
+   "--yellow on a selected row ≥ 4.5",
+   "--blue on a selected row ≥ 4.5",
+   "--text on a selected side row ≥ 4.5",
+   "--text2 on a selected side row ≥ 4.5",
+   "--text3 on a selected side row ≥ 4.5",
+   "primary button ink reads on its own fill",
+   "--text on --bg ≥ 4.5",
+   "--text on --bg2 ≥ 4.5",
+   "--text on --surface ≥ 4.5",
+   "--text on --surface2 ≥ 4.5",
+   "--text2 on --bg ≥ 4.5",
+   "--text2 on --bg2 ≥ 4.5",
+   "--text2 on --surface ≥ 4.5",
+   "--text2 on --surface2 ≥ 4.5",
+   "--text3 on --bg ≥ 4.5",
+   "--text3 on --bg2 ≥ 4.5",
+   "--text3 on --surface ≥ 4.5",
+   "--text3 on --surface2 ≥ 4.5",
+   "--text4 on --bg ≥ 4.5",
+   "--text4 on --bg2 ≥ 4.5",
+   "--text4 on --surface ≥ 4.5",
+   "--text4 on --surface2 ≥ 4.5",
+   "--green on its tint and on every surface ≥ 4.5",
+   "--red on its tint and on every surface ≥ 4.5",
+   "--yellow on its tint and on every surface ≥ 4.5",
+   "--blue on its tint and on every surface ≥ 4.5",
+   "--text on a selected row ≥ 4.5",
+   "--text2 on a selected row ≥ 4.5",
+   "--text3 on a selected row ≥ 4.5",
+   "--green on a selected row ≥ 4.5",
+   "--red on a selected row ≥ 4.5",
+   "--yellow on a selected row ≥ 4.5",
+   "--blue on a selected row ≥ 4.5",
+   "--text on a selected side row ≥ 4.5",
+   "--text2 on a selected side row ≥ 4.5",
+   "--text3 on a selected side row ≥ 4.5",
+   "primary button ink reads on its own fill",
+   "has no pixel font size outside the landing section"
+  ]
+ },
+ {
+  "file": "src/tradeLog.test.js",
+  "tests": [
+   "patches realized P&L and derives the R-multiple from the recorded risk",
+   "records a negative realized P&L (loss) with a negative R-multiple",
+   "does not mutate the input array or its entries",
+   "patches only the most recent open entry for the ticker, leaving others alone",
+   "skips a row on the other side of the position",
+   "ends on the broker's total when an old log holds a row for an order that only closed",
+   "never touches an already-closed entry",
+   "returns the log unchanged when no open entry matches the ticker",
+   "omits realizedRR when the entry has no usable risk",
+   "matches a buy then sell into one closed long round-trip",
+   "handles shorts: sell first then buy back, P&L inverted",
+   "splits a partial close FIFO across lots and leaves the remainder open",
+   "sorts out-of-order fills chronologically before matching",
+   "patches a Nydex-placed entry with exact fill-derived P&L instead of duplicating",
+   "replaces a Nydex close-time P&L estimate with the exact fill number",
+   "does not patch while the Nydex order's lot is still partially open",
+   "is a no-op (same reference) when the entry already carries the exact numbers",
+   "adds external trades and is idempotent across re-syncs",
+   "replaces stale imported open rows once the lot closes",
+   "a position opened at the broker and closed in Nydex counts once",
+   "a Nydex position added to at the broker, then closed whole, counts once",
+   "heals a log that already holds the trade twice",
+   "heals an order logged on one device and imported on another",
+   "reopens an imported row whose closing order has not filled",
+   "keeps closed trades from an account the import does not cover, and rows with no order id",
+   "keeps the closed lot of an order that is part open under a Nydex entry",
+   "holds the newest 500 past the cap, and a second import changes nothing",
+   "always ends on the broker's own total",
+   "counts the December half at once and leaves the rest open",
+   "puts each half in its own year once both are sold, on one row",
+   "splits a row an older version already closed whole",
+   "splits the risk with the shares, with and without a stop",
+   "is one close when the fills all land on one New York day, and leaves other rows alone",
+   "adds a close on the page to the parts already banked, then gives way to the fills",
+   "finds an earlier part the page never saw when it closed the rest",
+   "takes back a close stamped while the market was shut, until it fills",
+   "estimates only the shares a part filled closing order has left",
+   "counts a part once when two copies of the row, or the bare lots, are in the log",
+   "gives cloud sync one row back for one order, with its parts",
+   "keeps to the broker's figures through after-hours closes and part fills (seed 5)",
+   "keeps to the broker's figures through after-hours closes and part fills (seed 77)",
+   "keeps to the broker's figures through after-hours closes and part fills (seed 901)",
+   "keeps to the broker's figures through after-hours closes and part fills (seed 4242)",
+   "always gives each year the broker's own P&L, fees and shares",
+   "reads shares times the distance to the stop, so an old row that logged the budget reads right",
+   "falls back to the logged figure without a stop or shares, and is null with neither",
+   "gives R from that risk, whatever R the row stored when it closed",
+   "writes each part into closes, and the last close adds the rest",
+   "changes nothing with no open entry",
+   "never puts more shares in parts than the row has",
+   "gives way to the fills at every step, each part once",
+   "fills for the first part replace it alone when both closes were made on the page",
+   "half-filled parts keep the rest of each guess",
+   "is a row of its own, tied to the entry, and only beside an open one",
+   "a part comes off the oldest shares first, with its own R",
+   "a part larger than the first entry goes on into the add, and no row shows 0 shares open",
+   "a full close shuts both rows, each with its own R, and the dollars add up",
+   "keeps the broker's total when its share count is not the log's",
+   "leaves an older open row of another entry alone",
+   "counts the first shares at what they cost, not at the signal's price",
+   "works the same on a short",
+   "fills take the place of every guess, once",
+   "a part the broker matched to another order counts once",
+   "still totals right when the rest closes",
+   "counts a part already closed for tax, and one already totalled once",
+   "takes another part",
+   "gives way to the fills, open or closed",
+   "drops the sum when the fills already put parts on the row",
+   "comes off at the import, which has the gain on the order that was held",
+   "and so does a part, unless that sale was at another time",
+   "a part, then the rest: each comes off when its own sale is listed",
+   "stays on a row from another account, closed at another time or on the other side",
+   "is worked out once for a log, and again for the log that takes its place"
+  ]
+ },
+ {
+  "file": "src/tradeLogSeeded.test.js",
+  "tests": [
+   "fractions of a share over several tickers: the money and the shares still held match the fills",
+   "the history in two halves ends where one import of it all does",
+   "a log past 500 rows drops the oldest whole, and what stays keeps every part"
+  ]
+ },
+ {
+  "file": "src/trading.test.js",
+  "tests": [
+   "drops setups below minScore and sorts best first",
+   "skips tickers already held in the same direction, keeps opposite side",
+   "tolerates null/undefined positions and empty setups",
+   "refuses a setup against a held position and says what to do",
+   "refuses a second entry while an order on that ticker is still open",
+   "allows it once that order is finished, or when it is on another ticker",
+   "names the position, not its exits, when the ticker is held",
+   "allows a 2:1 setup and halves risk under 2:1",
+   "blocks a stop or target on the wrong side, and a stop inside 0.05%",
+   "blocks a same-side position and a size under one share",
+   "leaves the buying-power reserve off unless the caller enforces it",
+   "treats an ATR-built 2:1 as 2:1 despite float rounding",
+   "sizes a reduce-tier setup at the half risk placeOrder will use",
+   "sizes through the same caps placeOrder applies",
+   "does not size a setup that has no account snapshot",
+   "charges nothing on the buy side (SEC fee is sell-only)",
+   "charges the SEC rate on the notional when selling",
+   "is a small fraction of a percent of notional",
+   "open mid-session on a weekday, closed after the bell, and the label agrees",
+   "etDateStr builds no formatter per call, and a row with no date still reads as one",
+   "etDateStr keeps the day of every hour it was asked for, through both clock changes",
+   "etDateStr stays on the ET calendar day across the UTC midnight boundary",
+   "treats a known federal holiday as closed",
+   "shuts at 1 pm New York time on the exchange's early-close days, and opens as usual",
+   "knows every full holiday the exchange lists for 2027 and 2028",
+   "covers 2028 and says so when the calendar runs out",
+   "tells an Alpaca live key from a paper key",
+   "prefers equity and falls back to the older portfolio_value",
+   "returns null: never 0: when the account value is unreadable",
+   "keeps the cash-floor comparison closed when the value is unknown",
+   "sends APCA headers for a pasted key pair",
+   "sends a bearer token for an OAuth link, and never the sentinel secret",
+   "strips whitespace and control characters from a pasted key",
+   "does not mistake a token for a live key, or a key for a token",
+   "clamps oversized risk, position and notional settings",
+   "reports the dollars the placed shares put at risk, not the budget",
+   "sends the count picked, and logs the risk of that count",
+   "sends nothing for a count over the limit or not a whole number, and does not use up the cooldown",
+   "marks a failed send unsure unless Alpaca turned it down",
+   "holds a Buy for 30 seconds after one that filled, until the position shows, and holds nothing else",
+   "names an order by the account it was read from, so a copy from another tab is refused",
+   "throws on a NaN size without calling Alpaca",
+   "reads unknown as null, never 0, and the reserve as buying power over equity",
+   "sorts by size, signs shorts from side, and reads shares of equity",
+   "gives null shares when equity is unknown, never a divide by zero",
+   "names the closes the broker turned down, from one order or a whole batch"
+  ]
+ },
+ {
+  "file": "src/ui.test.jsx",
+  "tests": [
+   "Num reads: for a value that is not a number, never $NaN or 0",
+   "Num gives a screen reader one figure and hides the rolling digits",
+   "Tip with no label renders the child untouched",
+   "Tip adds no wrapper element and no title attribute"
+  ]
+ },
+ {
+  "file": "src/underline.test.js",
+  "tests": [
+   "maps a report date to the calendar quarter it covers",
+   "puts a January or February report in Q4 of the year before",
+   "refuses anything it cannot turn into a clean path"
+  ]
+ },
+ {
+  "file": "src/unsureHold.test.js",
+  "tests": [
+   "refuses a second press after a refresh came back without the order"
+  ]
+ },
+ {
+  "file": "src/useAutoTrader.test.jsx",
+  "tests": [
+   "places a trade when a setup clears the floor",
+   "does not trade when the account is missing",
+   "does not trade when positions cannot be read",
+   "fails closed when buying power is unreadable",
+   "fails closed on an unreadable account payload",
+   "re-entrancy latch: a second cycle while one runs is skipped",
+   "auto-trader starts OFF (ToS §6: resets every load)"
+  ]
+ },
+ {
+  "file": "src/useDialogFocus.test.jsx",
+  "tests": [
+   "moves focus to the first focusable element on open",
+   "wraps Tab from the last element back to the first",
+   "wraps Shift-Tab from the first element to the last",
+   "pulls focus back in when it has escaped the dialog",
+   "leaves interior Tab steps alone",
+   "restores focus to the previously focused element on unmount",
+   "closes on Escape when onClose is given",
+   "ignores Escape when no onClose is given: the hard-gate case",
+   "does nothing while inactive"
+  ]
+ },
+ {
+  "file": "src/useLiveAccount.test.js",
+  "tests": [
+   "is in the list at once, for the button and for handleTrade in the same tick",
+   "stays through a refresh that fails and one that does not list it yet",
+   "gives way to the broker's copy once a refresh lists it",
+   "does not follow you to another account",
+   "holds the ticker for 15 seconds, however many refreshes come back without it",
+   "holds a ticker already held just as long: its position says nothing about the send",
+   "then looks again by itself and lets go",
+   "keeps trying while refreshes fail, and lets go at the first good one",
+   "lets go on a slow line, where a refresh takes longer than the time between two",
+   "looks again after a refresh that never answers",
+   "stops once the broker key is removed",
+   "does not count a refresh that began inside the 15 seconds",
+   "lets go at once when the broker lists the order, or the position appears",
+   "stops looking when the page goes away",
+   "keeps the newer answer when an older refresh lands last",
+   "reads positions after orders"
+  ]
+ },
+ {
+  "file": "src/usePositionActions.test.jsx",
+  "tests": [
+   "is logged with its order id and the shares that filled, then closes on its own R",
+   "is logged when the exits could not be put back, for it did fill",
+   "is not logged when it did not fill, was refused, or waits for the open",
+   "a close after it shuts both rows with the right R and total",
+   "lifts a linked pair, closes, and puts both back on what is left",
+   "closes straight away when nothing holds the shares",
+   "puts the exits back at full size when the broker refuses, and logs no trade",
+   "after silence, covers what the broker says is held",
+   "says so, as an error, when the stop cannot be put back; the close still counts",
+   "sends nothing when the position changed, closed, or its exit filled first",
+   "refuses more than held, no count, and exits it could not put back",
+   "two part closes and a full one log the whole trade once",
+   "covers an add that filled without an answer",
+   "does not claim cover the exits do not have",
+   "acts on nothing when an exit filled on its way out, or the position cannot be read",
+   "does not place a second stop when the first one was taken in silence",
+   "leaves a target on part of the position at its size",
+   "Close all names what the broker refused and logs only what closed",
+   "all of it: says it waits, and the log row stays open for the fills",
+   "a part: says it waits, and the log row stays open for the fills",
+   "Close all: says it waits, and the log row stays open for the fills",
+   "a close never stamps a row on the other side",
+   "with the market shut, sends one order, says it waits for the open, and refuses the next",
+   "is refused right away, while the broker's list does not show the first",
+   "is refused after no answer: the first may be there",
+   "is refused after a gateway error: the first may be there",
+   "goes through once the first has filled, and on a short it is the sell that waits",
+   "sends nothing when another device changed them while it looked",
+   "sends, and says so, when the rules could not be checked in time",
+   "Close part: one order waits for the open, and the stop stays on the rest",
+   "Close part: refused while the list lags, and after no answer",
+   "Close: one order, however often it is pressed",
+   "Close all: the broker cancels the first before the second, so one close waits",
+   "Move stop beside a close that waits: the stop covers the rest, never more than is held",
+   "after a part close has filled but the list lags, moves the stop on all that is held",
+   "after a part close has filled but the list lags, places a first stop on all that is held",
+   "Close with the market shut says the stop is off, and the refusal says what a cancel leaves",
+   "Close all before a refresh logs only the shares a part close left",
+   "Move target, twice: one request, and a first stop placed twice stays one",
+   "lifts exits that would block it, whatever the size on screen",
+   "a refused close leaves the exits working",
+   "Close all reports a failure and logs nothing",
+   "replaces the order in one request, so the old stop works until then",
+   "grows a lone stop to cover the whole position",
+   "places a first stop, and links a first target to the stop that holds the shares",
+   "puts the old stop back when the pair is refused",
+   "does not raise a false alarm when a linked pair was taken in silence",
+   "a short's stop goes above and buys",
+   "reports a refusal, silence, a rejected order and a stale position; the stop stays",
+   "sends nothing while the broker is still on the last change, or inside the cooldown",
+   "buys the size the stop allows and grows the exits to cover it",
+   "sends the count the button named, or nothing",
+   "puts the exits back when the add is refused, silent, or does not fill",
+   "a gateway error on the way back is no lost stop when the stop is there",
+   "reads buying power fresh, not from the screen",
+   "will not lift a stop while the market is closed",
+   "sends nothing on a stale position or over the risk rule",
+   "one change per symbol at a time, and Close all waits for it",
+   "bad keys still read as bad keys",
+   "runs every action on the synthetic book and calls no broker",
+   "the stop goes back on what is left, not on the old size",
+   "a close the broker took without answering counts too",
+   "Close is refused after a part close, then goes once the size moves or 30 seconds pass",
+   "Close part is refused after a part close, then goes once the size moves or 30 seconds pass",
+   "Close all is refused after a part close, then goes once the size moves or 30 seconds pass",
+   "Move stop is refused after a part close, then goes once the size moves or 30 seconds pass",
+   "Move target is refused after a part close, then goes once the size moves or 30 seconds pass",
+   "Add is refused after a part close, then goes once the size moves or 30 seconds pass",
+   "Close twice sells once",
+   "Close all twice sells once",
+   "Close after Close all, and Close all after Close, sell once",
+   "a new size frees it at once, and a close that was canceled never held it",
+   "Close all goes ahead with no read of its own when nothing was just closed",
+   "Close all with no answer, then handleClose",
+   "Close all with no answer, then handleCloseAll",
+   "a whole close with no answer, and no read after it",
+   "a part close with no answer, and no read after it",
+   "a close that never arrived does not hold the next one",
+   "a whole close, a reload, then Close",
+   "a part close, a reload, then Close",
+   "half closed, a reload once the broker has caught up, then the rest goes at once",
+   "a whole close sent overnight that fills at the open, then Close or Close all five seconds later",
+   "a part close sent overnight that fills at the open, then Close or Close all five seconds later",
+   "sold and bought again in full: the new position closes at once",
+   "a computer clock that jumps neither frees it early nor holds it longer",
+   "Close all that cannot read the broker says that, not that the broker is behind",
+   "another device's sale of another size is not taken for a part close that never arrived",
+   "a whole close with no answer that the broker took overnight says so, and that the stop is off",
+   "with no answer, says the stops may be off",
+   "with the market shut and one refused, says what the others do",
+   "warns on leaving the page only while exits are off or an order is out",
+   "a button that named 40 never sells 60",
+   "a stop placed after hours can be moved after the open",
+   "a refused move says the old stop still stands, if it does"
+  ]
+ },
+ {
+  "file": "src/visitor.test.js",
+  "tests": [
+   "someone with no session, also from a link with a campaign or a section on it",
+   "never someone who may be signed in or is on the way back from somewhere",
+   "nobody when there is no backend: the app runs on its own there",
+   "theme-boot.js gives the same answers"
+  ]
+ },
+ {
+  "file": "src/watchlist.test.js",
+  "tests": [
+   "splits, trims, and uppercases",
+   "drops empty entries from stray/trailing commas",
+   "returns [] for empty, whitespace, or null input",
+   "preserves duplicates (dedup is the caller's job via Set)",
+   "saves exactly what was typed: the shown space never reaches storage",
+   "breaks only after commas",
+   "puts the caret after the shown space when a comma is typed",
+   "deletes the comma when Backspace takes the shown space",
+   "deletes the next letter when Delete takes the shown space"
+  ]
+ },
+ {
+  "file": "worker/index.test.js",
+  "tests": [
+   "routes every file Vercel routes",
+   "runs the crons on one host, Cloudflare",
+   "sends the old address to the Cloudflare one, permanently, and leaves previews alone",
+   "serves each legal page's own file for the same paths Vercel rewrites",
+   "sends the same security headers on static files",
+   "replaces a caller-supplied x-forwarded-for with Cloudflare's address",
+   "drops both headers when Cloudflare supplied no address",
+   "hands a Node-style handler its method, query, headers and parsed body",
+   "supports status().end() and a thrown handler",
+   "404s an unknown route and a prototype key instead of serving the app",
+   "reaches a Web handler: bars answers 'not configured' with no env",
+   "reaches a Node handler through the earnings-ics rewrite",
+   "405s a method the route does not export",
+   "refuses a body over 1 MB before any route reads it, stated length or not",
+   "passes a normal body through byte for byte, which the Stripe signature needs",
+   "never caches a request that carries Authorization",
+   "ignores a cron string it does not know",
+   "runs keepalive for the daily cron",
+   "strips the stray whitespace a pasted secret carries, and leaves the rest alone",
+   "commits the two public Supabase values, and nothing that looks like a server secret"
+  ]
+ }
+]

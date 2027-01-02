@@ -1,0 +1,7 @@
+---
+// A film's control (Part 17, Thomas: "Pause buttons should probably move to symbols to save space"): the glass
+// circle, 44 px, inside the picture 16 px from its bottom-right corner, with pause bars or a play triangle. Its
+// label names what a press does, Play film or Pause film (site.js, clips(), swaps both). The triangle's box sits
+// 0.8 px toward its point, where its weight is, so it reads centred in the circle.
+---
+<button type="button" class="clip-btn" aria-label="Pause film"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="ic-pause" d="M3.5 3H6v10H3.5zM10 3h2.5v10H10z" /><path class="ic-play" data-optical="triangle 0.8 px toward its point" d="M4.1 3 13.1 8l-9 5z" /></svg></button>

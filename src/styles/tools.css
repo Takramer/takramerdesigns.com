@@ -1,0 +1,40 @@
+/* Tools pages (src/components/tools). Site tokens only; the 24 column grid from 900 px as on a case.
+   Gap and lead size as settled on the step 5 previews (the DialKit defaults; Thomas changed neither). */
+.tool { --tool-gap: 64px; --tool-what: 20px; padding-bottom: 160px; }
+.tool-head { margin-top: 40px; }
+.tool-what { margin-top: 24px; max-width: var(--measure); font-size: var(--tool-what); line-height: 1.6; color: var(--graphite); text-wrap: pretty; }
+.tool h2 { font: 400 var(--t-name)/1.2 var(--display); letter-spacing: var(--tr-endless); }
+.tool p, .tool li, .tool dd { text-wrap: pretty; }
+.tool a.button { margin-top: 0; gap: 10px; }
+.tool .arr { width: 16px; height: 11px; }
+.tool .arr.out { width: 10px; height: 10px; }
+.tool-pic .frame img, .tool-cover .frame img { width: 100%; height: 100%; object-fit: cover; outline: 1px solid color-mix(in srgb, var(--carbon) 18%, transparent); outline-offset: -1px; }
+.tool-pic .frame, .tool-cover .frame { display: block; width: 100%; }
+/* One track that may shrink below its content, so a long command scrolls inside its box, not the page. */
+.tool-read > section { grid-template-columns: minmax(0, 1fr); }
+
+.tool-steps { display: grid; gap: 12px; padding-left: 0; list-style: none; counter-reset: s; }
+.tool-steps li { counter-increment: s; display: grid; grid-template-columns: 32px 1fr; font-size: 1rem; line-height: 1.5rem; }
+.tool-steps li::before { content: counter(s, decimal-leading-zero); font: 400 0.875rem/1.5rem var(--mono); color: var(--graphite); }
+.tool-facts { display: grid; gap: 12px; }
+.tool-facts dt { font: 400 0.875rem/1.25rem var(--mono); color: var(--graphite); }
+.tool-facts dd { margin-top: 2px; font-size: 1rem; line-height: 1.5rem; }
+.tool .tool-links { font-size: 1rem; line-height: 1.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+.tool .tool-credit { font-size: 0.875rem; line-height: 1.25rem; color: var(--graphite); max-width: var(--measure); }
+.tool-rel { list-style: none; display: grid; gap: 16px; }
+.tool-rel a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.tool-rel .n { font: 400 var(--t-name)/1.2 var(--display); letter-spacing: var(--tr-endless); }
+.tool-rel p { font-size: 1rem; line-height: 1.5rem; color: var(--graphite); max-width: var(--measure); }
+
+/* A, visual first: the picture across the width, then sections in the case rhythm (label left from 900). */
+.tool-cover { margin-top: 48px; }
+.tool-read > section { margin-top: var(--tool-gap); padding-top: 16px; border-top: 1px solid var(--carbon); display: grid; gap: 16px; }
+.tool-read > section > p { max-width: var(--measure); font-size: 1.25rem; line-height: 2rem; color: var(--graphite); }
+.tool-read .tool-facts { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); column-gap: 16px; }
+@media (min-width: 900px) {
+  .tool-read > section { grid-template-columns: repeat(24, minmax(0, 1fr)); column-gap: var(--g); row-gap: 24px; align-items: start; }
+  .tool-read > section > * { grid-column: 8 / -1; min-width: 0; }
+  .tool-read > section > h2 { grid-column: 1 / 8; grid-row: 1 / 4; }
+  .tool-read .inst, .tool-read .tool-steps { max-width: 44rem; }
+}
+

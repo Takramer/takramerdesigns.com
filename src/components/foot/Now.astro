@@ -1,0 +1,31 @@
+---
+import SunClock from './SunClock.astro'
+// "Charlotte now": Charlotte's time over the sun map (Thomas, 22 November: no weather, sun times or
+// moon). map={false} keeps the time and drops the map (/contact, which shows the map large). On a
+// phone only the time shows, on the legal line (FootAscii.astro).
+const { map = true } = Astro.props as { map?: boolean }
+---
+<div class:list={['now', { 'now-ro': !map }]} role="group" aria-label="Charlotte now">
+  <p class="now-l now-top" hidden><span><span class="now-q">CLT</span> <time class="now-t"></time></span></p>
+  <SunClock read={false} />
+</div>
+
+<style>
+  .now { color: var(--ink); --sc-quiet: var(--dim); --sc-track: color-mix(in srgb, var(--ink) 40%, transparent); }
+  /* The map fills the link columns in steps of 90 px, so each of its 90 cells stays on whole pixels
+     (4 px at 360, 7 at 630, 8 at 720); a 358 px column lets the 360 out a pixel each side. */
+  .now { --nw: clamp(360px, round(down, 100%, 90px), 720px); }
+  .now :global(.sunclock) { width: var(--nw); max-width: none; margin-inline: min(0px, (100% - 360px) / 2); }
+  .now-l { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: var(--nw); max-width: 100%; font-size: 0.875rem; line-height: 1.25rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .now-l[hidden] { display: none; }
+  .now-top { margin-bottom: 10px; }
+  .now-q { color: var(--dim); }
+  .now-ro :global(.sunclock) { display: none; }
+  .now-ro .now-top { margin-bottom: 0; }
+  @media (max-width: 599px) {
+    .now :global(.sunclock) { display: none !important; }
+    .now-l { width: auto; }
+    .now-top { margin-bottom: 0; }
+  }
+</style>
+

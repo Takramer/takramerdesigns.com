@@ -1,0 +1,212 @@
+---
+// The zine as the printed object (spec §7): a book of uniform 396 pt pages that bend as they turn
+// (lib/zine-book.ts, loaded as the book nears the viewport), and a fold-out drawn as its own layer
+// over the spread. Without script it is the eleven flat sheets, stacked and captioned.
+import type { ZineFace, ZineLeaf, ZineSpread } from '../data/studies'
+import { pic, plate, SIZES } from '../lib/img'
+interface Props { title: string; leaves: ZineLeaf[]; spreads: ZineSpread[] }
+const { title, leaves, spreads } = Astro.props
+
+// The book's pages, in reading order with the fold-out shut. Every page is 396 pt; the two faces of
+// the fold-out leaf are narrower, so their pages are drawn as the printed sheet looks at that spot:
+// page 7 shows the strip of page 11 that sits past its edge; page 8 is the flap (page 8) lying on
+// page 10, with the edge of page 6 beside it. Each layer is [face, left pt, width pt]; the last is
+// the page's own face and carries the alt text.
+type Layer = [ZineFace, number, number]
+const fl = leaves.findIndex((l) => l.flap)
+const FL = leaves[fl]
+const pages: { ls: Layer[]; c?: ['l' | 'r', number] }[] = leaves.flatMap((l, i) => i !== fl
+  ? [{ ls: [[l.front, 0, 396]] as Layer[] }, { ls: [[l.back, 0, 396]] as Layer[] }]
+  : [
+      { ls: [[leaves[i + 1].front, 0, 396], [l.front, 0, l.front.w]] as Layer[], c: ['r', 396 - l.front.w] as ['r', number] },
+      { ls: [[leaves[i - 1].back, 0, 396], [l.back, 396 - l.back.w, l.back.w], [l.flap!.front, 396 - l.back.w, l.flap!.front.w]] as Layer[], c: ['l', 396 - l.back.w] as ['l', number] },
+    ])
+const last = pages.length - 1
+const FP = 2 * fl + 1 // the page the fold-out opens from
+
+// Stops. p: the book's page (the spread's left page, or the cover or back alone); o: the
+// fold-out, 0 shut, 1 open.
+type Stop = { p: number; o: 0 | 1; l: string; fold?: 1 }
+const N = leaves.length
+const num = (f: ZineFace) => f.label.match(/^Page (\d+)$/)?.[1]
+const named = (fs: ZineFace[]) => {
+  const ns = fs.map(num)
+  return ns.length > 1 && ns.every(Boolean) ? `Pages ${ns[0]} and ${ns.at(-1)}` : fs[0].label
+}
+const two: Stop[] = []
+for (let t = 0; t <= N; t++) {
+  const L = leaves[t - 1], R = leaves[t]
+  const left = L && (L.flap ? L.flap.front : L.back)
+  const shown = [left, R?.front].filter((f): f is ZineFace => !!f && !f.label.startsWith('Inside'))
+  const p = t === 0 ? 0 : t === N ? last : 2 * t - 1
+  two.push({ p, o: 0, l: named(shown) + (L?.flap ? '. This leaf folds out' : ''), ...(L?.flap && { fold: 1 }) })
+  if (L?.flap) two.push({ p, o: 1, fold: 1, l: `Fold-out, pages ${num(L.flap.back)} to ${num(R.front)}` })
+}
+const SZ = 'min(46vw, 480px)'
+const P = new Map<string, Awaited<ReturnType<typeof pic>>>()
+for (const f of [...leaves.flatMap((l) => [l.front, l.back, ...(l.flap ? [l.flap.front, l.flap.back] : [])])]) if (!P.has(f.src)) P.set(f.src, await pic(f.src, [550, 1100]))
+const S = await Promise.all(spreads.map(async (s) => ({ ...s, p: await plate(s.src) })))
+// One face, as a layer: lazy (data-src) except the cover. Every use of a face has the same sizes, so
+// a face drawn in two places is one request.
+const img = (f: ZineFace, x = 0, w = 396, alt = '') => ({ f: P.get(f.src)!, x, w, alt })
+const pad = (n: number) => String(n).padStart(2, '0')
+const ov = { p: FP, bw: FL.back.w, fw: FL.flap!.front.w }
+---
+<section class="zine" data-zine aria-label={title} data-stops={JSON.stringify(two)} data-fold={JSON.stringify(ov)}>
+  <div class="zine-top">
+    <p class="v-count"><span class="sr">Stop </span><span class="num zine-i">01</span><span class="v-pt" aria-hidden="true"></span><span class="sr"> of </span><span class="num zine-t">{pad(two.length)}</span></p>
+    <p class="zine-l" aria-live="polite">{two[0].l}</p>
+    <p class="v-nav">
+      <button type="button" class="v-press zine-fold off" aria-pressed="false"><span>Unfold</span></button>
+      <button type="button" data-go="-1" aria-label="Previous page" aria-disabled="true"><b class="ic prev" aria-hidden="true"><i></i><i></i><i></i></b><span>Previous</span></button>
+      <button type="button" data-go="1" aria-label="Next page"><span>Next</span><b class="ic next" aria-hidden="true"><i></i><i></i><i></i></b></button>
+    </p>
+  </div>
+  <div class="zine-stage" tabindex="0" role="group" aria-roledescription="book" aria-label={title} style="--xp: -198">
+    <div class="zine-book" data-glass-skip>
+      <div class="zine-pf">
+        {pages.map((pg, i) => (
+          <div class="zp" data-s={i ? undefined : 'r'} aria-hidden={i ? 'true' : undefined}>
+            {pg.ls.map(([f, x, w], j) => {
+              const m = img(f, x, w, j === pg.ls.length - 1 ? f.alt : '')
+              return i === 0
+                ? <img src={m.f.src} srcset={m.f.srcset} sizes={SZ} width={m.f.width} height={m.f.height} alt={m.alt} fetchpriority="high" />
+                : <img data-src={m.f.src} data-srcset={m.f.srcset} sizes={SZ} width={m.f.width} height={m.f.height} alt={m.alt} style={`--x: ${x}; --w: ${w}`} decoding="async" />
+            })}
+            {pg.c && <i class={`zine-crease ${pg.c[0]}`} style={`--o: ${pg.c[1]}`} aria-hidden="true"></i>}
+          </div>
+        ))}
+      </div>
+      {/* The fold-out, drawn over the spread from its spine (the right edge of page 8). Base: page 10
+          with page 6's edge; the flap, hinged at page 10's outer edge, page 8 on its front, page 9 on its
+          back. */}
+      <div class="zine-ov" style={`--fl: ${-ov.bw}; --fw: ${ov.fw}`}>
+        <div class="zo zo-base" aria-hidden="true">
+          {[img(leaves[fl - 1].back), img(FL.back, 396 - ov.bw, ov.bw, FL.back.alt)].map((m) => <img data-src={m.f.src} data-srcset={m.f.srcset} sizes={SZ} width={m.f.width} height={m.f.height} alt={m.alt} style={`--x: ${m.x}; --w: ${m.w}`} decoding="async" />)}
+        </div>
+        <div class="zo zo-flap">
+          {[img(FL.flap!.front), img(FL.flap!.back, 0, 396, FL.flap!.back.alt)].map((m, j) => (
+            <span class={`zf zf-${j ? 'b' : 'a'}`} aria-hidden="true"><img data-src={m.f.src} data-srcset={m.f.srcset} sizes={SZ} width={m.f.width} height={m.f.height} alt={m.alt} decoding="async" />{!j && <i class="zine-crease l" aria-hidden="true"></i>}</span>
+          ))}
+        </div>
+      </div>
+      <canvas class="zine-gl" aria-hidden="true"></canvas>
+      <span class="zine-spine" aria-hidden="true"></span>
+    </div>
+  </div>
+  <p class="zine-hint"><span class="hk">Drag a corner, press a page, or use the arrow keys.</span><span class="ht">Tap the cover, or swipe.</span></p>
+  <ol class="zine-flat">
+    {S.map((s, i) => (
+      <li>
+        <img src={s.p.src} srcset={s.p.srcset} sizes={SIZES.full} width={s.p.width} height={s.p.height} alt={s.alt} loading="lazy" decoding="async" />
+        <p><span class="num">{pad(i + 1)}</span> {s.label}</p>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  .zine { container-type: inline-size; }
+  /* --p: the width of a 396 pt page in CSS px, even, so the spine and a centred cover land on whole
+     pixels. Two pages always share the column. Under 900 px the spread takes the whole column and the mat
+     runs to the screen's edges, so the pages stay as large as they can. Never under 136 px at 320. */
+  .zine { --side: 48px; --gut: 48px; --pad: 48px; --cw: calc(100cqw - 2 * var(--side)); }
+  .zine-stage, .zine-book { --p: round(down, max(min(var(--cw) / 2, 160px), min(var(--cw) / 2, (100svh - 280px) * 396 / 612, 480px)), 2px); --h: calc(var(--p) * 612 / 396); }
+  @media (max-width: 899px) {
+    .zine { --side: 0px; --gut: var(--m); }
+    .zine-stage { margin-inline: calc(-1 * var(--m)); }
+    .zine-stage:focus-visible { outline-offset: -2px; } /* the stage meets the screen's edge */
+  }
+  @media (max-width: 599px) { .zine { --pad: 32px; } }
+
+  /* Counter, label, controls. The label never truncates: it wraps, and the row holds two lines, so a
+     long label does not push the stage down. Under 600 px it takes its own row under the counter. */
+  .zine-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 16px; min-height: 48px; margin-bottom: 12px; }
+  .zine-l { font-size: 1rem; line-height: 1.5rem; text-wrap: pretty; }
+  /* The hollow square rides in the label's own line, raised off the baseline by half the cap height,
+     so its centre sits on the cap middle in any engine and font (flex centring put it 1 to 2 px low). */
+  .zine-fold::before { content: none; }
+  .zine-fold span::before { content: ''; display: inline-block; width: 7px; height: 7px; box-sizing: border-box; margin-right: 8px; border: 1px solid currentColor; vertical-align: calc(0.5cap - 3.5px); }
+  .zine-fold[aria-pressed="true"] span::before { background: var(--signal); border-color: var(--signal); }
+  .zine-fold { min-width: 6.75rem; }
+  .zine-fold.off { visibility: hidden; }
+  .v-nav button[aria-disabled="true"] { color: var(--pewter); cursor: default; }
+  @media (hover: hover) { .v-nav button[aria-disabled="true"]:hover { background-color: var(--gl-fill); color: var(--pewter); } }
+  @media (max-width: 599px) {
+    .zine-top { grid-template-columns: auto auto; justify-content: space-between; row-gap: 4px; }
+    .zine-l { grid-row: 2; grid-column: 1 / -1; }
+  }
+
+  .zine-stage { position: relative; box-sizing: border-box; height: calc(var(--h) + 2 * var(--pad)); padding: var(--pad) var(--gut); background: var(--mat); overflow-x: clip; overflow-y: visible; touch-action: pan-y pinch-zoom; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  /* The book: two pages wide, centred on whole pixels, slid by --xp (pt) so the
+     pages in view sit centred (the cover alone, the back alone, the open fold-out), and scaled by --s
+     only while the fold-out is open on a column too narrow for it. */
+  .zine-book { --bw: calc(var(--p) * 2); position: relative; width: var(--bw); height: var(--h); margin-left: calc(round(down, 50%, 1px) - var(--bw) / 2); transform: translateX(round(calc(var(--xp, 0) * var(--p) / 396), 1px)) scale(var(--s, 1)); }
+  .zine-pf { position: absolute; inset: 0; }
+  /* Zoomed in, one finger pans the page instead of turning it. */
+  .zine.zoomed .zine-stage { touch-action: auto; }
+  /* A press focuses the stage for the keys; the ring is for keyboard readers. */
+  .zine-stage { scroll-margin-bottom: 12px; }
+  .zine-stage[data-pt]:focus-visible { outline: none; }
+  /* The pages at rest: two faces, left and right of the spine, the rest out of the tree. Their
+     box-shadow (set by the script) is the page block's fore-edge, a hairline per few leaves. */
+  .zp { position: absolute; top: 0; left: 50%; width: 50%; height: 100%; overflow: hidden; background: #fff; }
+  .zp:not([data-s]) { display: none; }
+  .zp[data-s="l"] { left: 0; }
+  .zp.lift { z-index: 1; } /* a page lifting off, over the page it uncovers; the script clips it at the fold */
+  .zine { --zine-e0: color-mix(in srgb, var(--carbon) 14%, #fff); --zine-e1: #fff; }
+  /* Reduced motion, or no WebGL: the next pages fade in over the last. */
+  .zp.in { z-index: 1; animation: zine-in 240ms var(--ease) both; }
+  @keyframes zine-in { from { opacity: 0; } }
+  /* The page in motion, drawn over the book and past it, where a lifted page rises toward the reader. */
+  .zine-gl { position: absolute; top: -48px; left: -48px; z-index: 1; width: calc(100% + 96px); height: calc(100% + 96px); pointer-events: none; }
+  .zp img, .zo img { position: absolute; top: 0; left: calc(var(--x, 0) / 396 * 100%); width: calc(var(--w, 396) / 396 * 100%); height: 100%; max-width: none; }
+  .zp img { pointer-events: none; -webkit-user-drag: none; }
+
+  /* The fold-out layer. Its origin is the book's spine; every part is placed in pt from there. */
+  .zine-ov { display: none; position: absolute; top: 0; left: 50%; z-index: 2; width: 0; height: 100%; perspective: calc(var(--p) * 9); transform-style: preserve-3d; pointer-events: none; }
+  .zine-ov.on { display: block; }
+  /* On a phone or tablet the mat runs to the screen's edge: a flatter lens keeps the swinging flap on it. */
+  @media (max-width: 899px) { .zine-ov { perspective: calc(var(--p) * 24); } }
+  .zo { position: absolute; top: 0; height: 100%; }
+  .zo-base { left: calc(-1 * var(--p)); width: var(--p); overflow: hidden; background: #fff; }
+  .zo-flap { left: calc(var(--fl) * var(--p) / 396); width: calc(var(--fw) * var(--p) / 396); transform-origin: 0 50%; transform-style: preserve-3d; }
+  /* Open, the flap covers page 6's edge; it hides, so no ink of it shows through the 9|10 join. */
+  .zine-ov.open .zo-base img:first-child { visibility: hidden; }
+  .zf { position: absolute; inset: 0; overflow: hidden; background: #fff; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+  .zf-b { transform: rotateY(180deg); visibility: hidden; }
+  .zf::after { content: ''; position: absolute; inset: 0; background: var(--carbon); opacity: var(--sh, 0); pointer-events: none; }
+  /* The fold-out cue, as the printed sheet shows it: the flap's outer edge is a fold, not a cut, so a
+     hairline crease runs down it and the paper darkens slightly as it rounds away. With page 7 stopping
+     short of page 11 under it, it says "this one opens" before the reader gets there. */
+  .zine-crease { position: absolute; top: 0; bottom: 0; right: calc(var(--o, 0) * var(--p) / 396); box-sizing: border-box; width: calc(var(--p) * 8 / 396); border-right: 1px solid color-mix(in srgb, var(--carbon) 22%, transparent); background: linear-gradient(to right, transparent, color-mix(in srgb, var(--carbon) 8%, transparent)); pointer-events: none; }
+  .zine-crease.l { right: auto; left: calc(var(--o, 0) * var(--p) / 396); border-right: 0; border-left: 1px solid color-mix(in srgb, var(--carbon) 22%, transparent); background: linear-gradient(to left, transparent, color-mix(in srgb, var(--carbon) 8%, transparent)); }
+  .zine-spine { position: absolute; left: 50%; top: 0; z-index: 3; width: 1px; height: 100%; background: color-mix(in srgb, var(--carbon) 18%, transparent); opacity: 0; pointer-events: none; }
+  .zine.spread:not(.mv) .zine-spine { opacity: 1; }
+
+  .zine-hint { margin-top: 12px; font-size: 0.875rem; line-height: 1.25rem; color: var(--graphite); transition: opacity var(--vt) var(--ease); }
+  .zine.opened .zine-hint { opacity: 0; }
+  .ht { display: none; }
+  @media (hover: none) and (pointer: coarse) { .hk { display: none; } .ht { display: inline; } }
+  :global(html.still) .zine-hint { transition: none; }
+
+  /* No script: the flat sheets. */
+  :global(html.js) .zine-flat { display: none; }
+  :global(html:not(.js)) :is(.zine-top, .zine-stage, .zine-hint) { display: none; }
+  .zine-flat { display: grid; gap: var(--gm, 64px); }
+  .zine-flat img { display: block; width: auto; height: auto; max-width: 100%; max-height: 80svh; background: var(--mat); }
+  .zine-flat p { margin-top: 12px; font-size: 1rem; line-height: 1.5rem; }
+</style>
+
+<script>
+  // The book's engine loads only as the book comes within a screen of the viewport; until then the
+  // cover stands alone, as it does without script.
+  for (const z of document.querySelectorAll<HTMLElement>('[data-zine]')) {
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return
+      io.disconnect()
+      import('../lib/zine-book').then((m) => m.book(z))
+    }, { rootMargin: '100% 0px' })
+    io.observe(z)
+  }
+</script>

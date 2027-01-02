@@ -1,0 +1,27 @@
+node_modules
+dist/
+.astro/
+.wrangler/
+.env
+.env.*
+.dev.vars
+.DS_Store
+.claude/*
+!.claude/skills/
+
+# Raw device captures; only the finished mockups in mock/ ship.
+src/assets/*/recapture/
+films/capture/.nydex-profile/
+# Film working files (films/): renders, captures, downloaded models and plates stay local; scripts and credits are tracked.
+films/out/
+films/captures/
+films/node_modules/
+films/proof/
+films/plates/*
+!films/plates/CREDITS.md
+films/models/**
+!films/models/**/
+!films/models/CREDITS.md
+!films/models/*/license.txt
+
+security-private/

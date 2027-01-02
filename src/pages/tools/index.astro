@@ -1,0 +1,37 @@
+---
+// /tools: every tool, grouped as in tools.json. Each card opens the tool's page; under it, what it is for,
+// the install command with Copy, and the code on GitHub.
+import Base from '../../layouts/Base.astro'
+import Ending from '../../components/Ending.astro'
+import Arrow from '../../components/Arrow.astro'
+import ToolCard from '../../components/tools/ToolCard.astro'
+import Install from '../../components/tools/Install.astro'
+import DATA from '../../data/tools.json'
+import '../../styles/tools.css' // Install's styles
+
+const SIZES = '(min-width: 1920px) 540px, (min-width: 1024px) 28vw, (min-width: 600px) 42vw, 88vw'
+const groups = DATA.groups.map((g) => ({ ...g, tools: DATA.tools.filter((t) => t.group === g.id) }))
+---
+<Base title="Tools" description="Plugins for Claude Code and code for the web that Thomas Kramer built by directing Claude Code, open for anyone to use." page="tools" image="og/tools.png">
+  <div class="w page-head">
+    <h1 class="title" data-optical="side bearing"><span class="t"><Ending text="Tools" /></span></h1>
+    <p class="intro-line">Thomas Kramer has built tools for his own design work and opened them for anyone to use: plugins for Claude Code and code for the web. He builds them by directing Claude Code and reviewing the work. The code for each is on GitHub.</p>
+  </div>
+
+  {groups.map((g) => (
+    <section class="w ws tools-g" aria-labelledby={`g-${g.id}`}>
+      <h2 id={`g-${g.id}`} class="work-h" data-optical="side bearing">{g.name}</h2>
+      <ul class="tools-list">
+        {g.tools.map((t: any) => (
+          <ToolCard tool={t} sizes={SIZES}>
+            <Fragment slot="after">
+              <p class="tc-for"><span>For</span>{t.for}</p>
+              {t.install && <Install lines={[t.install]} label={t.installLabel ?? 'Install'} />}
+              <p class="tc-links"><a class="rule" href={t.repo} target="_blank" rel="noopener">Code on GitHub<span class="sr"> (opens in a new tab)</span></a>{t.demo && <a class="rule" href={t.demo} target="_blank" rel="noopener">Open the demo<span class="sr"> (opens in a new tab)</span></a>}</p>
+            </Fragment>
+          </ToolCard>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Base>

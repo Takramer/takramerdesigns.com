@@ -1,0 +1,30 @@
+---
+// One tool as a card, for the home row and /tools. The same plate, name and caption as Card, so it sits
+// with the project cards. A tool with a film plays it over its still, with no Pause, as Card; one without
+// shows its steps from the data, the same steps its page diagram draws. On /tools the slot "after" adds
+// install and GitHub under the card, outside its link, so each is its own tab stop.
+import Arrow from '../Arrow.astro'
+import { thumb } from '../../lib/img'
+import { DEVICE_FILM } from '../../data/brand-films'
+import DATA from '../../data/tools.json'
+import '../../styles/tool-card.css'
+
+type Tool = (typeof DATA.tools)[number] & Record<string, any>
+interface Props { tool: Tool; sizes: string }
+const { tool: t, sizes } = Astro.props
+const film = DEVICE_FILM[t.slug] // the tool's film plays on its card, as on Home (Thomas, 20 December)
+const p = film && await thumb(film.pic)
+const steps = (t.diagram?.steps ?? []) as { label: string; kind?: string }[]
+const KIND: Record<string, string> = { library: 'Library', plugin: 'Claude Code plugin', app: 'App' }
+const href = `/tools/${t.slug}`
+---
+<li>
+  <a class="card" href={href}>
+    <span class="pl"><span class="pl-in">
+      {p ? <span class="pic clip bleed" style={`--ar: ${(p.width / p.height).toFixed(4)}`}><span class="mover"><span class="counter"><img src={p.src} srcset={p.srcset} sizes={sizes} alt="" width={p.width} height={p.height} loading="lazy" decoding="async" /><video src={film.video} data-small={film.small} data-large={film.large} muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" /></span></span><span class="ring" aria-hidden="true" /></span>
+        : <ol class="tc-steps" aria-hidden="true" style="--cols: 2">{steps.map((s, i) => <li class:list={[s.kind === 'gate' && 'gate']}><b>{String(i + 1).padStart(2, '0')}</b>{s.label}</li>)}</ol>}
+    </span></span>
+    <span class="cap"><span class="nm"><span class="n">{t.name}.</span><Arrow /></span><span class="c">{t.line}</span><span class="rl"><span>{KIND[t.kind] ?? t.kind}</span>{t.status && <span>{t.status}</span>}</span></span>
+  </a>
+  <slot name="after" />
+</li>

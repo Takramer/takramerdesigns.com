@@ -1,0 +1,49 @@
+---
+import { pic } from '../lib/img'
+import { WEEKS } from '../data/good-word'
+
+// Good Word's case page: all 54 weekly covers on a turning sphere (the archive site had one in
+// Three.js; Thomas asked for it back on 4 November, fitted to this site). Plain CSS 3D: each cover
+// sits on a ring of latitude, faces out, and hides its back, so only the near half shows. It turns
+// slowly by itself, a drag turns it, the keyboard's focus turns a cover to the front, and a press
+// opens it in the viewer with its week number. Without script it is a grid of the covers.
+const pad = (n: number) => String(n).padStart(2, '0')
+// Rings from the top: 1 + 6 + 12 + 16 + 12 + 6 + 1 = 54, one week after another round each ring.
+const RINGS: [lat: number, n: number][] = [[90, 1], [60, 6], [30, 12], [0, 16], [-30, 12], [-60, 6], [-90, 1]]
+const spots = RINGS.flatMap(([lat, n], r) => Array.from({ length: n }, (_, i) => ({ lat, lon: (360 / n) * (i + (r % 2) / 2) })))
+const covers = await Promise.all(WEEKS.map(async (title, i) => {
+  const path = `good-word/w${pad(i + 1)}.jpg`
+  const [t, f] = await Promise.all([pic(path, [240, 480]), pic(path, [540, 1080])])
+  return { n: i + 1, title, t, f, ...spots[i] }
+}))
+---
+<section class="weeks" aria-labelledby="weeks-h">
+  <h2 id="weeks-h">Every week’s cover</h2>
+  <p class="weeks-sub">{covers.length} weeks in a row, each opening that week’s carousel. <span class="drag" hidden>Drag to turn the sphere and press</span><span class="nodrag">Press</span> any cover to read it.</p>
+  <div class="globe" data-globe>
+    <ol class="ball">
+      {covers.map((c, i) => (
+        <li style={`--lat: ${c.lat}deg; --lon: ${c.lon}deg`}>
+          <a class="wk" href={c.f.src} data-i={i} data-srcset={c.f.srcset} data-n={c.title}>
+            <img src={c.t.src} srcset={c.t.srcset} sizes="(min-width: 900px) 120px, 60px" alt={`Good Word, week ${c.n}: ${c.title}`} width={c.t.width} height={c.t.height} loading="lazy" decoding="async" />
+            <span class="wk-n num" aria-hidden="true">{pad(c.n)}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </div>
+  <p class="globe-read" aria-hidden="true"><span class="num">W{pad(covers.length)}</span> <span class="t">{covers.at(-1)!.title}</span></p>
+</section>
+<dialog class="viewer gw" aria-labelledby="gw-n" tabindex="-1">
+  <div class="v-top">
+    <p class="v-count"><span>Week </span><span class="num v-i">01</span><span class="sr"> of </span><span class="v-pt" aria-hidden="true"></span><span class="num v-t">{covers.length}</span></p>
+    <p class="v-nav">
+      <button type="button" data-go="-1" aria-label="Previous week"><b class="ic prev" aria-hidden="true"><i></i><i></i><i></i></b><span>Previous</span></button>
+      <button type="button" data-go="1" aria-label="Next week"><span>Next</span><b class="ic next" aria-hidden="true"><i></i><i></i><i></i></b></button>
+      <button type="button" data-close><span>Close</span><b class="ic x" aria-hidden="true"><i></i><i></i><i></i></b></button>
+    </p>
+  </div>
+  <div class="v-stage"><img class="v-img" alt="" /></div>
+  <p class="v-cap" aria-live="polite"><span class="c">Good Word</span><span class="n" id="gw-n"></span></p>
+</dialog>
+

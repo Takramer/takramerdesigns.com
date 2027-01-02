@@ -1,0 +1,127 @@
+---
+import Arrow from '../Arrow.astro'
+import Card from '../Card.astro'
+import { STUDIES } from '../../data/studies'
+import { WEBSITES } from '../../data/websites'
+import { FLAGSHIPS } from '../../data/projects'
+import { mark, PICKS } from '../../lib/marks'
+import { thumb } from '../../lib/img'
+import { DEVICE_FILM } from '../../data/brand-films'
+import TOOLS from '../../data/tools.json'
+
+// Home's second band (Option B, 22 November; back on 4 December), /work's ruled row (site.css, .br):
+// rows by weight for a hiring manager, Studies, Websites, Logos, each a name and one line. Thomas, on
+// his phone (5 December): "Having this many links grouped is terrible ux". So no text links in a row:
+// each item is one card, its picture the link and its name right under it (/work's caption name), so
+// the two read as one. One "All work" link closes the band. Cover films carry no Pause (Thomas, 22 December).
+// Studies: each study's card film (Uber's widget wall at card size, Part 17), else its lead film or slide (Megapack's cover); the
+// Robinhood study is a flagship. One-offs: the Polar Plunge shirt opens its
+// tile on /one-offs (Thomas, 5 December, on Farhold alone on a wide plate: "this looks dumb maybe its
+// show 2 on desktop and maybe tablet and only 1 on mobile or maybe also including some one offs").
+// Every item row holds two cards of one size from 600, one a row on a phone; no row has one card.
+// Logos: the six client marks on one stone sheet across both columns (Thomas, 4 December: "there
+// shouldnt be a break in home logos component"), one link to /logos.
+// 17 December: the six marks read as one picture named by their clients, so the link says whose logos it holds.
+const sites = ['optimus', 'lego'].map((s) => WEBSITES.find((x) => x.slug === s)!) // Thomas's two picks (31 December)
+const rest = STUDIES.filter((s) => !FLAGSHIPS.includes(s.slug)).slice(0, 2)
+// A line says what kind of work is folded under it, never which pieces (Thomas, 21 December), and each kind is a step
+// smaller than the one above: a study works one problem, a site one idea, a one-off is a single piece.
+const ROWS = [
+  { h: 'Studies', line: 'A step smaller than a project: unofficial concepts that each work one problem through to a finished\u00a0design', items: await Promise.all(rest.map(async (s) => {
+    const b = s.blocks[0]
+    const film = DEVICE_FILM[s.slug]
+    const shot = film ? { src: film.pic, video: film.video } : s.card ? { src: s.card.pic, video: s.card.video } : b.kind === 'films' ? b.plates[0].shots[0] as { src: string; video?: string } : { src: s.cover }
+    return { href: `/studies/${s.slug}`, name: s.name, video: shot.video, small: film?.small, large: film?.large, t: await thumb(shot.src) }
+  })) },
+  // Sites and one-offs split (Thomas, 17 December). Sites: two picked by hand, each playing its cover film.
+  { h: 'Sites', line: 'Whole websites built in code as concepts and exercises, each around one\u00a0idea', all: ['/websites', 'All sites'], items: await Promise.all(sites.map(async (x) => {
+    const film = DEVICE_FILM[x.slug] ?? x.card!
+    return { href: `/websites/${x.slug}`, name: x.name, ...film, t: await thumb(film.pic) }
+  })) },
+  // One-offs: always stills, never a film (Thomas, 21 December; scripts/check.mjs holds /one-offs to it). ponytail: the pieces by hand, as /work's picks; a tile's id on /one-offs is its set's slug.
+  { h: 'One-offs', line: 'Single pieces with no long story behind them: shirts, posters, slides and social\u00a0posts', all: ['/one-offs', 'All one-offs'], items: [
+    { href: '/one-offs#oo-polar-plunge', name: 'Polar Plunge: Finisher Shirt', video: undefined, small: undefined, large: undefined, t: await thumb('covers/polar-plunge.jpg') }, // the shirt cut to 3:2 on its print (Part 13)
+    { href: '/one-offs#oo-spirit-of-joy', name: 'Spirit of Joy: Polo', video: undefined, small: undefined, large: undefined, t: await thumb('covers/spirit-of-joy.jpg') }, // one-offs/177.jpg cut to 3:2 from the collar down, its stray white pixels cleaned, so the embroidery sits near the middle (Thomas, 22 December: the polo, not the hat)
+  ] },
+]
+// Tools last (Thomas, 17 December: Studies, Sites, One-offs, Logos, Tools): the two featured tools with a
+// film, each playing its loop on the card as the studies do; "All tools" opens /tools.
+const tools = await Promise.all(TOOLS.featured.map((s) => TOOLS.tools.find((t) => t.slug === s)!).filter((t) => DEVICE_FILM[t.slug]).slice(0, 2)
+  .map(async (t) => ({ href: `/tools/${t.slug}`, name: t.name, ...DEVICE_FILM[t.slug], t: await thumb(DEVICE_FILM[t.slug].pic) })))
+const marks = PICKS.map(([slug, name]) => ({ name, slug, ...mark(slug) }))
+// One card is half the row's picture area from 600 (the area is 17 of 24 columns from 900), the
+// column's width on a phone; its picture is 0.88 of the card (the shared card, Part 12).
+const SIZES = '(min-width: 1920px) 540px, (min-width: 900px) 28vw, (min-width: 600px) 42vw, 88vw'
+---
+<section class="mw more sec w" aria-labelledby="mw-h">
+  <h2 id="mw-h" class="work-h" data-optical="side bearing">More work</h2>
+  <ul class="br mw-l">
+    {ROWS.map((r) => (
+      <li class="br-row">
+        <div class="br-text"><h3 class="n">{r.h}.</h3><p class="c">{r.line}</p>{r.all && <p class="read mw-tl"><a href={r.all[0]}><span>{r.all[1]}</span><Arrow /></a></p>}</div>
+        <ul class="br-strip mw-m">
+          {r.items.map((it) => <Card cls="mw-i" href={it.href} name={it.name} pic={it.t} sizes={SIZES} video={it.video} small={it.small} large={it.large} />)}
+        </ul>
+      </li>
+    ))}
+    <li class="br-row">
+      <div class="br-text"><h3 class="n">Logos.</h3><p class="c">Just the marks. Some were made for clients, some are concepts and some are for&nbsp;sale</p><p class="read mw-tl"><a href="/logos"><span>All logos</span><Arrow /></a></p></div>
+      <ul class="br-strip mw-m">
+        <li class="mw-i mw-lg">
+          <a class="mw-a" href="/logos">
+            <span class="mw-f mw-marks" role="img" aria-label={`Logos for ${marks.map((m) => m.name).join(', ')}`}>{marks.map((m) => <span class="lens"><svg viewBox={m.box} focusable="false"><g class="zoom"><g transform={m.shift}>{m.paths.map((d) => <path class="ink" d={d} pathLength="1" />)}</g></g></svg></span>)}</span>
+          </a>
+        </li>
+      </ul>
+    </li>
+    <li class="br-row">
+      <div class="br-text"><h3 class="n">Tools.</h3><p class="c">Open source, so anyone can use them, change them and build on&nbsp;them</p><p class="read mw-tl"><a href="/tools"><span>All tools</span><Arrow /></a></p></div>
+      <ul class="br-strip mw-m">
+        {tools.map((it) => <Card cls="mw-i" href={it.href} name={it.name} pic={it.t} sizes={SIZES} video={it.video} small={it.small} large={it.large} />)}
+      </ul>
+    </li>
+  </ul>
+  <p class="read mw-all"><a href="/work"><span>All work</span><Arrow /></a></p>
+</section>
+
+<style is:global>
+  .mw-l { margin-top: 40px; }
+  /* From 900 the cards take 16 of the 24 columns, so each is exactly a More projects card (a third of the
+     column less two gutters): the band never outranks the shipped work above it (Part 13). */
+  @media (min-width: 900px) { .mw .br-text { grid-column: 1 / 9; } .mw .br-strip { grid-column: 9 / -1; } }
+  .mw-l .n { margin: 0; }
+  /* The cards: two a row from 600, the shared card (site.css, components/Card.astro), its name 12 px under
+     the plate; one a row on a phone, 32 px apart. The logos sheet keeps its own stone sheet. */
+  .br-strip.mw-m { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px var(--g); container-type: inline-size; padding: 0; list-style: none; }
+  .mw-i { position: relative; min-width: 0; }
+  .mw-a { display: block; text-decoration: none; color: inherit; -webkit-tap-highlight-color: transparent; }
+  .mw-a:focus-visible { outline: 2px solid var(--carbon); outline-offset: 8px; }
+  .mw-f { position: relative; display: flex; justify-content: center; background: var(--mat); overflow: clip; }
+  .mw-a:active .mw-marks svg { transform: scale(0.985); }
+  /* The logos sheet: both columns wide, a card tall. */
+  .mw-lg { grid-column: 1 / -1; }
+  .mw-lg .mw-f { aspect-ratio: auto; height: calc(((100cqw - var(--g)) / 2 - 2 * var(--in)) / 1.5 + 2 * var(--in)); } /* a card's plate tall: its 3:2 window and the mat round it */
+  /* The marks: six even cells on the sheet, each mark in the middle of its own; just the marks, no anchor
+     points. Each draws in once a page load as it first comes into view (Thomas, 22 December; it was no draw-in
+     before): site.js, marksDraw(). Until that script has taken the sheet over, the marks hold empty, so a page
+     that loads on them never shows them finished first. Reduced motion and print show them finished. */
+  @media screen { .motion .mw-marks:not(.ready) .ink { fill-opacity: 0; transition: none; } }
+  .mw-marks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .mw-marks .lens { height: 100%; aspect-ratio: auto; pointer-events: none; background: none; }
+  .mw .read.mw-tl { margin-top: 16px; }
+  .mw .read.mw-all { margin-top: 40px; } /* 40 px under the band's last rule */
+  /* The contact block opens at the chapter gap after a whole band, as on every other page. */
+  [data-page="home"] .mw.sec + .aa { margin-top: 160px; }
+  @media (max-width: 899px) {
+    [data-page="home"] .mw.sec + .aa:not(.aa-top) { margin-top: 96px; }
+    .mw-l { margin-top: 24px; }
+  }
+  /* A phone: one card a row at the column's width, picture then name; the marks are one sheet, two to a
+     row in 3:2 cells, so each stands at a size that reads. */
+  @media (max-width: 599px) {
+    .br-strip.mw-m { grid-template-columns: minmax(0, 1fr); }
+    .mw-lg .mw-f { height: auto; }
+    .mw-marks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mw-marks .lens { aspect-ratio: 3 / 2; height: auto; }
+  }
+</style>

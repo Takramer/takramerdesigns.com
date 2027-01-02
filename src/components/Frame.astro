@@ -1,0 +1,17 @@
+---
+import type { Pic } from '../lib/img'
+import FilmBtn from './FilmBtn.astro'
+// An image that uncovers once as it comes into view (07 rule 3; site.js). The frame holds its
+// ratio, so nothing moves while the file loads. i staggers a row, 60 ms a step. With a video, the
+// still is its poster and the clip plays over it, muted, while in view; Pause stops it (site.js).
+// A film (P3) is a clip with an outline. A film's control is the glass circle inside the picture, 16 px from its
+// bottom-right corner (Part 13; a symbol since Part 17, FilmBtn.astro).
+// cover: the work's cover film, the one its card plays, has no control (Thomas, 22 December); in-page recordings keep theirs.
+// small/large: lighter and heavier cuts of the film (site.js picks by drawn width); grain: a brand film's noise layer.
+// phone: another cut of the picture for a window under 900 px, at its own ratio (site.css, .has-ph).
+// plain: the image is simply there, no uncover (project galleries, 14 November: too many reveals).
+interface Props { pic: Pic; alt: string; sizes: string; ratio?: string; i?: number; lazy?: boolean; cls?: string; video?: string; film?: boolean; plain?: boolean; cover?: boolean; small?: string; large?: string; grain?: boolean; phone?: Pic }
+const { pic, alt, sizes, ratio, i = 0, lazy = true, cls, video, film, plain, cover, small, large, grain, phone } = Astro.props
+const style = `aspect-ratio: ${ratio ?? `${pic.width} / ${pic.height}`}${i ? `; --i: ${i}` : ''}${phone ? `; --ph: ${phone.width} / ${phone.height}` : ''}`
+---
+<span class:list={['frame', !plain && 'uncover', cls, video && 'clip', phone && 'has-ph', film && 'film']} style={style}><span class="mover"><span class="counter">{phone ? <picture><source media="(max-width: 899px)" srcset={phone.srcset} sizes="(min-width: 600px) 480px, 100vw" width={phone.width} height={phone.height} /><img src={pic.src} srcset={pic.srcset} sizes={sizes} alt={alt} width={pic.width} height={pic.height} loading={lazy ? 'lazy' : undefined} decoding="async" /></picture> : <img src={pic.src} srcset={pic.srcset} sizes={sizes} alt={alt} width={pic.width} height={pic.height} loading={lazy ? 'lazy' : undefined} decoding="async" />}{video && <video src={video} data-small={small} data-large={large} muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" />}{grain && <span class="grain" aria-hidden="true" />}</span></span>{video && !cover && <FilmBtn />}</span>

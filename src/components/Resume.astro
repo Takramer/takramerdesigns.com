@@ -1,0 +1,53 @@
+---
+import { RESUMES } from '../data/site'
+import Arrow from './Arrow.astro'
+// Two resumes, one button (Thomas, 21 December: "idk how to design for 2 resume downloads"). The button
+// keeps its words and its place; pressed, it opens the bar's own menu glass with one row a resume. A
+// <details>, so it works with the script off; the script only closes it.
+---
+<details class="cv">
+  <summary class="button">Download resume<b class="ic chev" aria-hidden="true"><i></i><i></i><i></i></b></summary>
+  <ul class="cv-menu">
+    {RESUMES.map(([name, href]) => <li><a href={href} download>{name}<Arrow down /><span class="sr"> resume (PDF)</span></a></li>)}
+  </ul>
+</details>
+
+<style>
+  .cv { position: relative; width: fit-content; }
+  .cv > summary { margin-top: 0; padding: 0 20px; font-size: 1rem; /* 16 px under 380 too, where other buttons drop to 14: it fits 320, and the menu's rows line up under it */ cursor: pointer; list-style: none; user-select: none; -webkit-user-select: none; }
+  .cv > summary::-webkit-details-marker { display: none; }
+  .cv .chev { display: inline-block; width: 0.625rem; margin-left: 0; } /* site.css hides the bar's below 900; this one shows at every width */
+  .cv[open] .chev i:nth-child(2) { clip-path: polygon(0 0.225rem, 0.06625rem 0.29125rem, 0.225rem 0.1325rem, 0.38375rem 0.29125rem, 0.45rem 0.225rem, 0.225rem 0); } /* v turns to ^, as the bar's Work chevron */
+  /* The bar menu's values: radius 22, 6 of padding, rows of 44 at 16. As wide as the button, or its longest row.
+     Over About's Contents capsule (6), which it can reach. */
+  .cv-menu {
+    position: absolute; z-index: 7; top: calc(100% + 8px); left: 0; box-sizing: border-box; min-width: 100%; margin: 0; padding: 6px; border-radius: 22px; list-style: none;
+    background-color: var(--ground); box-shadow: var(--gl-rim), var(--gl-shadow); /* solid, not the bar's frost: it opens over text and moving films, which ghosted through at 92% */
+    transform-origin: 24px 0; scroll-margin-bottom: 16px;
+  }
+  .cv-menu li + li { margin-top: 2px; }
+  .cv-menu a { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 0 14px; border-radius: 16px; color: var(--carbon); font-size: 1rem; line-height: 1.25rem; font-weight: 500; white-space: nowrap; text-decoration: none; }
+  .cv-menu a :global(.arr) { flex: none; width: 0.625rem; height: 0.625rem; }
+  .cv-menu a:focus-visible { outline-offset: -2px; }
+  .cv-menu a:active { background-color: var(--gl-fill-2); }
+  @media (hover: hover) { .cv-menu a:hover { background-color: var(--gl-fill); } }
+  :global(.motion) .cv[open] .cv-menu { animation: cv-in 200ms var(--spring); }
+  @keyframes cv-in { from { opacity: 0; scale: 0.94; translate: 0 -4px; } }
+  @media (forced-colors: active) { .cv-menu { background: Canvas; border: 1px solid CanvasText; box-shadow: none; } }
+  @media print { .cv-menu { display: none; } }
+</style>
+
+<script>
+  // It closes on a press outside it, on Escape, when Tab leaves it, when it reaches the bar, and once a file is picked.
+  for (const d of document.querySelectorAll<HTMLDetailsElement>('details.cv')) {
+    const head = d.querySelector('summary')!, menu = d.querySelector('ul')!
+    const shut = () => { d.open = false }
+    d.addEventListener('toggle', () => { if (d.open) menu.scrollIntoView({ block: 'nearest' }) }) // both rows in sight, at 400% zoom and at the foot of a screen
+    addEventListener('scroll', () => { if (d.open && head.getBoundingClientRect().bottom < 56) shut() }, { passive: true }) // before the menu, 8 px lower, slides over the bar; by the button's foot, so opening it in a 225 px tall window (400% zoom) holds
+    document.addEventListener('pointerdown', (e) => { if (!d.contains(e.target as Node)) shut() })
+    d.addEventListener('keydown', (e) => { if (e.key === 'Escape' && d.open) { shut(); head.focus() } })
+    // Keyboard focus only: Safari never focuses a link it clicks, it focuses the page behind, and closing on that dropped the click before the file came.
+    document.addEventListener('focusin', (e) => { const t = e.target as HTMLElement; if (!d.contains(t) && t.matches(':focus-visible')) shut() })
+    menu.addEventListener('click', () => { shut(); head.focus({ preventScroll: true }) })
+  }
+</script>
